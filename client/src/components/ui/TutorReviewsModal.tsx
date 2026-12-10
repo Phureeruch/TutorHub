@@ -53,7 +53,7 @@ export function TutorReviewsModal({ tutorId, tutorName, onClose }: TutorReviewsM
           </div>
           <ul className="list-unstyled d-flex flex-column gap-2 mb-0">
             {data.reviews.map((rev) => (
-              <li key={rev.id} className="p-3 rounded border bg-white">
+              <li key={rev.id} className="p-3 th-subcard">
                 <div className="d-flex justify-content-between align-items-center mb-1">
                   <strong>
                     {rev.studentName} · <span className="text-muted-ink fw-normal">{rev.subjectName}</span>
