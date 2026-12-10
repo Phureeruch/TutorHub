@@ -116,24 +116,25 @@ Complete remaining product features (lesson completion and homework notes, edita
 
 | Feature ID | Feature | Requirements Covered | Current Status |
 |:---|:---|:---|:---|
-| **F-16** | Tutor Lesson Completion & Homework Notes | FR-13, BR-14 | ✅ Implemented & Tested (Delivered in D2 Part C, `v2.1.0-d2-rc`) |
-| **F-17** | Student Review Submission & In-Place Editing | FR-14, BR-14 | ⏳ Planned (Target: Dec 5, 2026) |
-| **F-18** | Tutor Aggregate Rating Calculation & Profile Display | FR-15 | ⏳ Planned (Target: Dec 8, 2026) |
-| **F-19** | Historical Records Audit, Regression Suite & Hardening | BR-15, NFR-04, NFR-05 | ⏳ Planned (Target: Dec 12–13, 2026) |
+| **F-16** | Tutor Lesson Completion & Homework Notes | FR-13, BR-14 | ✅ Implemented & Tested (PR `#57`, `v2.1.0-d2-rc`) |
+| **F-17** | Student Review Submission & In-Place Editing | FR-14, BR-14 | ✅ Implemented & Tested on `main` (`4fb8346`, PR `#66` / `#69`) |
+| **F-18** | Tutor Aggregate Rating Calculation & Profile Display | FR-15 | ✅ Implemented & Tested on `main` (`4fb8346`, PR `#67` / `#69`) |
+| **F-19** | Historical Records Audit, Regression Suite & Hardening | BR-15, NFR-04, NFR-05 | 🔄 Code/Audit/Dark Mode Tested on `main` (`4fb8346`, PR `#68` / `#69`); Partner UAT & `v1.0.0-final` Wrap-Up Pending |
 
 ### New Business Rules in Sprint 3
 - **BR-14:** Only completed lessons can be reviewed. Exactly one review per booking, which the student can edit.
 - **BR-15:** Complete audit history retention for bookings, payments, refunds, and reviews.
 
 ### Sprint 3 Exit Criteria
-- [x] Tutors can mark appointments as completed and enter lesson notes/homework (Delivered in D2 Part C).
-- [ ] Students can rate completed sessions (1–5 stars) and submit written reviews.
-- [ ] Students can edit their existing reviews.
-- [ ] Tutor profiles calculate and display average rating and review counts.
-- [ ] Full regression test suite passes across all Sprint 1–3 features.
+- [x] Tutors can mark appointments as completed and enter lesson notes/homework (Delivered in D2 Part C, PR `#57`).
+- [x] Students can rate completed sessions (1–5 stars) and submit written reviews (PR `#66` / `#69`).
+- [x] Students can edit their existing reviews in place (PR `#66` / `#69`).
+- [x] Tutor profiles and discovery cards calculate and display average rating and review counts (PR `#67` / `#68` / `#69`).
+- [x] Full regression and historical audit test suite passes across all Sprint 1–3 features (`118/118` server, `250/250` client).
+- [ ] Independent partner UAT executed and signed off on Cloud Run (`4fb8346`).
 - [ ] Demonstration video is recorded with all team members presenting.
 - [ ] Final self-contained project documentation and report are compiled and submitted.
-- [ ] Code is merged to `main` and tagged (e.g., `v1.0.0-final`).
+- [ ] Docs wrap-up merged to `main` and tagged `v1.0.0-final`.
 
 ---
 
@@ -156,10 +157,10 @@ Complete remaining product features (lesson completion and homework notes, edita
 | **F-13** | Admin Tutor Approval & Subject Catalog | | ✅ | | Implemented & Tested (`v2.0.0-sprint2`) |
 | **F-14** | Docker Containerization & Cloud Deployment | | ✅ | | Implemented & Tested (`v2.0.0-sprint2`) |
 | **F-15** | CI/CD Pipeline (GitHub Actions) | | ✅ | | Implemented & Tested (`v2.0.0-sprint2`) |
-| **F-16** | Lesson Completion & Homework Notes | | | ✅ | Implemented & Tested (D2 Part C, `v2.1.0-d2-rc`) |
-| **F-17** | Student Review Submission & Editing | | | ✅ | Planned (Target: Dec 5, 2026) |
-| **F-18** | Tutor Aggregate Rating Display | | | ✅ | Planned (Target: Dec 8, 2026) |
-| **F-19** | Historical Records Audit & Regression Suite | | | ✅ | Planned (Target: Dec 12–13, 2026) |
+| **F-16** | Lesson Completion & Homework Notes | | | ✅ | Implemented & Tested (`v2.1.0-d2-rc`, PR `#57`) |
+| **F-17** | Student Review Submission & Editing | | | ✅ | Implemented & Tested (`4fb8346`, PR `#66` / `#69`) |
+| **F-18** | Tutor Aggregate Rating Display | | | ✅ | Implemented & Tested (`4fb8346`, PR `#67` / `#69`) |
+| **F-19** | Historical Records Audit, Hardening & Final Release | | | ✅ | Code/Audit/UI Tested (`4fb8346`, PR `#68` / `#69`); UAT & `v1.0.0-final` Wrap-Up In Progress |
 
 ---
 

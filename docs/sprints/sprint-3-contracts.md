@@ -1,10 +1,10 @@
 # TutorHub — Sprint 3 Feature Contracts, Acceptance Criteria, Test Specifications & Remaining-Work Plan
 
-**Version:** 1.0 (Pre-Implementation Baseline)  
-**Date:** 2026-11-23  
+**Version:** 1.2 (Final Release Baseline Reconciliation on `main` `4fb8346`)  
+**Date:** 2026-12-10  
 **Authors:** Korapin Manoprasertkoon (`67070503458`), Phureeruch Satithangkul (`67070503471`)  
-**Course:** CPE 334 — Project Deliverable 2 (Part C) & Final Delivery (13 December 2026)  
-**Deliverable 2 Target:** Complete contracts for all remaining Sprint 3 features (`F-16`–`F-19`) and implement + verify **F-16 (Tutor Lesson Completion & Homework Notes)** in the integrated Deliverable 2 candidate (`v2.1.0-d2-rc`) prior to 29 November 2026.
+**Course:** CPE 334 — Final Project Delivery (`Issue #65`, Target Submission: 13 December 2026)  
+**Current Status:** All Sprint 3 feature code (`F-16`–`F-19`) is integrated on `main` (`4fb8346`, PR `#69`) and deployed on Cloud Run; final independent UAT, demo video, and `v1.0.0-final` tag remain in progress.
 
 ---
 
@@ -21,8 +21,8 @@ Every feature and requirement uses strict status labels that are updated only wh
 ## F-16 — Tutor Lesson Completion & Homework Notes *(Targeted for Deliverable 2 Implementation)*
 
 - **Linked Requirements:** `FR-13`, `BR-14`, `BR-15`, `NFR-01`, `NFR-02`, `NFR-04`
-- **Owner:** Korapin (Issue #6; Reviewer: Phureeruch)
-- **Current Status:** `Tested` *(Target: `Accepted` in `v2.1.0-d2-rc` by 27 Nov 2026; unit and component STS suites passing)*
+- **Owner:** Korapin (Issue `#6`; Reviewer: Phureeruch)
+- **Current Status:** `Accepted` *(Merged in PR `#57`/`#58` and released on `main` in `v2.1.0-d2-rc` & `4fb8346`)*
 
 ### 1. Feature SDS & Workflow
 Allows the assigned Tutor to transition a `CONFIRMED` booking to `COMPLETED` while recording a lesson summary / homework note (`lessonSummary`). Once `COMPLETED`, the booking becomes permanently non-cancellable (cross-feature guard with `F-10`/`F-11`) and becomes eligible for a Student review in `F-17` (`BR-14`).
@@ -102,8 +102,8 @@ sequenceDiagram
 ## F-17 — Student Review Submission & In-Place Editing
 
 - **Linked Requirements:** `FR-14`, `BR-14`, `BR-15`, `NFR-01`, `NFR-02`
-- **Owner:** Phureeruch (Planned for Sprint 3 completion — target **Dec 5, 2026**)
-- **Current Status:** `Planned`
+- **Owner:** Phureeruch (Issue `#62`, PR `#66` / `#69`; Reviewer: Korapin)
+- **Current Status:** `Accepted` *(Implemented via RED `a9a3848` → GREEN `bc2779d`; merged to `main` in `4fb8346`)*
 
 ### 1. Feature SDS & Workflow
 Allows a Student to submit a single rating (`1–5` stars) and written review for their own `COMPLETED` booking (`POST /api/reviews`), and subsequently edit that review in place (`PUT /api/reviews/:id`), updating `updatedAt` while retaining the review record (`BR-14`, `BR-15`).
@@ -166,8 +166,8 @@ flowchart LR
 ## F-18 — Tutor Aggregate Rating Calculation & Profile Display
 
 - **Linked Requirements:** `FR-15`, `NFR-02`
-- **Owner:** Korapin (Planned for Sprint 3 completion — target **Dec 8, 2026**)
-- **Current Status:** `Planned`
+- **Owner:** Phureeruch (Issue `#63`, PR `#67` / `#69`; Reviewer: Korapin; Tutor Profile rating header added by Korapin in PR `#68`)
+- **Current Status:** `Accepted` *(Implemented via RED `78397e5` → GREEN `2d5857a`; merged to `main` in `4fb8346`)*
 
 ### 1. Feature SDS & Workflow
 Computes each approved Tutor's aggregate rating (`averageRating`, rounded to 1 decimal place; `null` when zero reviews) and `reviewCount` from submitted `Review` records, exposing them both on a dedicated tutor reviews endpoint and inside the tutor discovery directory.
@@ -230,8 +230,8 @@ Computes each approved Tutor's aggregate rating (`averageRating`, rounded to 1 d
 ## F-19 — Historical Records Audit, Full Regression Suite & Hardening
 
 - **Linked Requirements:** `BR-15`, `NFR-03`, `NFR-04`, `NFR-05`
-- **Owner:** Phureeruch & Korapin (Planned for Sprint 3 completion — target **Dec 12, 2026**)
-- **Current Status:** `Planned`
+- **Owner:** Korapin & Phureeruch (Issue `#64`, PR `#68` / `#69`; Final Wrap-Up Issue `#65`)
+- **Current Status:** `Tested` *(Audit lifecycle `STS-19.1`, demo seed refresh, Dark Mode `[data-theme='dark']`, and full CI `STS-19.2` verified on `main` `4fb8346`; final partner UAT, `v1.0.0-final` tag, demo video, and PDF submission in progress under Issue `#65`)*
 
 ### 1. Feature SDS & Workflow
 Verifies end-to-end auditability of all booking, payment, cancellation, refund, completion, and review records (`BR-15`), executes full Sprint 1–3 automated regression and concurrency stress checks (`NFR-04`, `NFR-05`), applies Sprint 3 UI polish (including optional Dark Mode `[data-theme="dark"]` tokens deferred from Issue #2), resolves any remaining UAT findings, and prepares the final `v1.0.0-final` release, demonstration video, and final report.
@@ -264,13 +264,13 @@ Verifies end-to-end auditability of all booking, payment, cancellation, refund, 
 
 > **Exam-Period Strategy:** Per `docs/sprints/plan.md §7`, core Sprint 2 workflows (`F-09`–`F-15`) and Sprint 3 `F-16` are completed **before 29 November 2026** (Deliverable 2). During **1–11 December (Final Examinations)**, work is kept strictly bounded to small vertical increments (`F-17`, `F-18`) during non-exam gaps, leaving **12–13 December** exclusively for final integration, regression hardening (`F-19`), UAT re-tests, demo video recording, and final report packaging.
 
-| Feature or Defect | Current Status (as of 2026-11-23) | Remaining Action | Owner and Target |
+| Feature or Defect | Current Status (as of 2026-12-10) | Remaining Action | Owner and Target |
 |---|---|---|---|
-| **F-16** (Lesson Completion & Notes) | `Tested` — Implementation, route/service, modal/displays, and STS-16.1–16.6 test suites verified | Create PR to `sprint-3-staging`, peer review, merge to staging and `main` for `v2.1.0-d2-rc` | Korapin; **27 Nov 2026** *(before Deliverable 2)* |
-| **F-17** (Student Reviews & Editing) | `Planned` — Contract, AC-17.1–17.5, STS-17.1–17.6 defined | Implement `POST /api/reviews`, `PUT /api/reviews/:id`, Student review/edit UI, and execute STS-17.1–17.6 | Phureeruch; **5 Dec 2026** |
-| **F-18** (Tutor Aggregate Ratings) | `Planned` — Contract, AC-18.1–18.4, STS-18.1–18.4 defined | Implement `GET /api/tutors/:id/reviews`, add `ratingSummary` to discovery API/UI, and execute STS-18.1–18.4 | Korapin; **8 Dec 2026** |
-| **F-19** (Audit, Hardening, Dark Mode & Final Release) | `Planned` — Contract, AC-19.1–19.4, STS-19.1–19.3 defined | Run full Sprint 1–3 regression & audit tests, optional Dark Mode polish, close remaining UAT items, deploy `v1.0.0-final`, record video, compile final report | Phureeruch & Korapin; **12–13 Dec 2026** |
-| **CHG-02 / DEF-05–DEF-08** (Lab 5 / Sprint 2 Prep Items) | `Remaining` — Logged in `docs/change-defect-register.md` | Resolve in Issues #2, #4, #5, and #7 prior to `v2.1.0-d2-rc` | Korapin & Phureeruch; **26–28 Nov 2026** |
+| **F-16** (Lesson Completion & Notes) | `Accepted` — Merged via PR `#57`/`#58` into `v2.1.0-d2-rc` and `main` (`4fb8346`) | Covered by final regression & UAT (`UAT-F04`) | Korapin; **Done** |
+| **F-17** (Student Reviews & Editing) | `Accepted` — RED `a9a3848` → GREEN `bc2779d`, PR `#66` → PR `#69` (`4fb8346`) | Covered by final UAT (`UAT-F04`, `UAT-F05`) | Phureeruch; **Done** |
+| **F-18** (Tutor Aggregate Ratings) | `Accepted` — RED `78397e5` → GREEN `2d5857a`, PR `#67` + Tutor Profile UI in PR `#68` (`4fb8346`) | Covered by final UAT (`UAT-F04`) | Phureeruch & Korapin; **Done** |
+| **F-19** (Audit, Hardening, Dark Mode & Final Release) | `Tested` on `4fb8346` (`STS-19.1`, `STS-19.2`, Dark Mode, demo seed refresh via PR `#68`) | Complete partner UAT (`UAT-FINAL-01`), merge docs PR `#65` → `main`, tag `v1.0.0-final`, record demo video, submit PDF | Korapin & Phureeruch; **10–13 Dec 2026** |
+| **CHG-02 / DEF-05–DEF-08 / CHG-03** | `Resolved` — Merged on `main` (`d5c0379` / `bec0fc9`) | Included in final regression & RTM | Korapin & Phureeruch; **Done** |
 
 ---
 
@@ -280,3 +280,4 @@ Verifies end-to-end auditability of all booking, payment, cancellation, refund, 
 |---|---|---|---|
 | 1.0 | 2026-11-23 | Korapin, Phureeruch | Initial pre-implementation Sprint 3 contracts (`F-16`–`F-19`) and bounded remaining-work plan around Dec 1–11 final exams. |
 | 1.1 | 2026-11-26 | Korapin, Phureeruch | Update F-16 status to Tested: implementation, backend route/service, UI modal, and STS-16.1–STS-16.6 suites passing on `feat/lesson-completion`. |
+| 1.2 | 2026-12-10 | Korapin, Phureeruch | Reconciled `F-16`–`F-19` statuses with integrated `main` release `4fb8346` (PRs `#66`–`#69`) and updated remaining Issue `#65` Final Delivery tasks. |

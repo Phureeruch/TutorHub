@@ -1,6 +1,6 @@
 # System Design Specification (SDS) — TutorHub
 
-**Version:** 2.1 (Updated for Lab 7 Adaptive Maintenance `CHG-03` / Issue `#54`)  
+**Version:** 2.2 (Final Sprints 1–3 Architecture, API & Cloud Run Deployment Specification — Issue `#65`)  
 **Authors:** Korapin Manoprasertkoon, Phureeruch Satithangkul  
 **Course:** CPE 334  
 
@@ -168,7 +168,7 @@ model Booking {
   endTime             DateTime            // BR-05: Whole hour duration
   durationHours       Int                 // BR-05: Whole number of hours (1h, 2h, etc.)
   hourlyPriceSnapshot Decimal             @db.Decimal(10, 2) // BR-09: Frozen hourly price at confirmation
-  totalPrice          Decimal             @db.Decimal(10, 2) // BR-09: durationHours * hourlyPriceSnapshot
+  totalPrice          Decimal             @db.Decimal(10, 2) // BR-09 / CHG-03A: Discounted total (0% 1h, 5% 2h, 10% 3-4h)
   notes               String?             // Optional session notes from student
   lessonSummary       String?             // FR-13: Tutor lesson summary or homework
   status              BookingStatus       @default(CONFIRMED)
@@ -362,7 +362,7 @@ sequenceDiagram
   - Filters by subject ID, specific tutor ID, local calendar date (`YYYY-MM-DD` in `Asia/Bangkok`), and teaching level.
   - Optional `startHour` and `endHour` constrain returned availability slots to windows falling entirely within the requested Bangkok time range.
   - Validation requires `startHour` and `endHour` to fall on the `:00` or `:30` grid with `endHour > startHour` spanning at least 1 whole hour (`400 Bad Request` if malformed or reversed).
-* **Response (200):** Array of approved tutor listings `{ user, profile, subjects, availabilities }` with future bookable slots.
+* **Response (200):** Array of approved tutor listings `{ user, profile, subjects, availabilities, ratingSummary }` where `ratingSummary` is `{ averageRating: number | null, reviewCount: number }` and `availabilities` contain future bookable slots.
 
 #### `DELETE /api/tutor/availability/:id`
 * **Access:** Requires `TUTOR` role (ownership verified)
@@ -458,31 +458,36 @@ sequenceDiagram
 * **Response (200):** Updated booking object with `status = "COMPLETED"`, `lessonSummary`, and related models.
 * **Errors:** `400 Bad Request` (Invalid summary), `403 Forbidden` (Role or ownership violation), `404 Not Found` (Booking does not exist), `409 Conflict` (Status is not CONFIRMED).
 
-#### `POST /api/reviews` (Phureeruch)
-* **Access:** Requires `STUDENT` role
+#### `POST /api/reviews` (Phureeruch — F-17)
+* **Access:** Requires `STUDENT` role (`authenticate`) and booking ownership (`booking.studentId === currentUserId`).
 * **Request:** `{ bookingId: number, rating: number, comment: string }`
-* **Validation (BR-14):**
-  - Booking must have `status === COMPLETED`.
-  - Must not already have an existing review (`@@unique([bookingId])`).
-  - `rating` must be an integer between 1 and 5.
-* **Response (201):** Created `Review`.
+* **Validation & Guards (`FR-14`, `BR-14`, `AC-17.1`–`AC-17.5`):**
+  - Booking must exist (`404`) and belong to the caller (`403` for non-owners or non-student roles).
+  - Booking must have `status === COMPLETED` (`400 "You can only review completed lessons."` on `CONFIRMED`/`CANCELLED`).
+  - `rating` must be an integer in `1..5` (`400 "Rating must be a whole number from 1 to 5."`), and trimmed `comment` must be `1..1,000` characters (`400`).
+  - Must not already have an existing review (`@@unique([bookingId])` + pre-check + Prisma `P2002` catch → `409 "You have already reviewed this lesson. Edit your existing review instead."`).
+* **Response (201):** Created `Review` (`{ id, bookingId, studentId, rating, comment, createdAt, updatedAt }`).
 
-#### `PUT /api/reviews/:id` (Phureeruch)
-* **Access:** Requires `STUDENT` role (Review ownership)
-* **Request:** `{ rating: number, comment: string }`
-* **Response (200):** Updated `Review` object with fresh `updatedAt` timestamp.
+#### `PUT /api/reviews/:id` (Phureeruch — F-17)
+* **Access:** Requires `STUDENT` role and review ownership (`review.studentId === currentUserId`; `403` for non-owners/non-students, `404` if missing).
+* **Request:** `{ rating: number, comment: string }` (same `1..5` integer and `1..1,000` trimmed comment validation → `400`).
+* **Response (200):** Updated `Review` object with refreshed `updatedAt` timestamp.
 
-#### `GET /api/tutors/:id/reviews` (Korapin)
+#### `GET /api/tutors/:id/reviews` (Phureeruch / Korapin — F-18)
 * **Access:** Public / Authenticated
-* **Response (200):** `{ averageRating: number, reviewCount: number, reviews: Review[] }`
+* **Validation (`AC-18.1`–`AC-18.4`, `NFR-02`):**
+  - Validates positive integer `:id` (`400 "Invalid tutor ID."`).
+  - Verifies target user has `role = 'TUTOR'` and `isApproved = true` (`404 "Tutor not found."` otherwise).
+  - Selects only `student.name` and `subject.name` (never exposes student email or private booking notes); sorts `reviews` by `updatedAt DESC`.
+* **Response (200):** `{ tutorId: number, averageRating: number | null, reviewCount: number, reviews: [{ id, bookingId, studentName, subjectName, rating, comment, createdAt, updatedAt }] }` (`averageRating` rounded to 1 decimal place, or `null` with `reviewCount: 0` when unrated).
 
 ---
 
 ### 4.6 Admin Oversight API (Korapin — Sprint 1 & Sprint 2)
 
-#### `GET /api/admin/summary` (Sprint 1)
+#### `GET /api/admin/summary` (Sprint 1, `DEF-08`)
 * **Access:** Requires `ADMIN` role
-* **Response (200):** `{ totalBookings: number, mockRevenue: number, activeTutors: number, verifiedStudents: number, totalStudents: number }`
+* **Response (200):** `{ totalBookings: number, mockRevenue: number, activeTutors: number, verifiedStudents: number, totalStudents: number }` where `mockRevenue` computes retained revenue `SUM(totalPrice - COALESCE(refundAmount, 0))` across all bookings (`BR-15`).
 
 #### `GET /api/admin/tutors/pending` (Sprint 2)
 * **Access:** Requires `ADMIN` role
@@ -495,4 +500,20 @@ sequenceDiagram
 #### `POST /api/admin/subjects`
 * **Access:** Requires `ADMIN` role
 * **Request:** `{ name: string, description?: string }`
-* **Response (201):** Created `Subject`.
+* **Response (201):** Created `Subject` (`409` on duplicate case-insensitive name).
+
+#### `PUT /api/admin/subjects/:id`
+* **Access:** Requires `ADMIN` role
+* **Request:** `{ name: string, description?: string }`
+* **Response (200):** Updated `Subject` (`404` if missing, `409` on duplicate name).
+
+---
+
+## 5. Containerization, CI/CD & Google Cloud Run Deployment Architecture
+
+* **Unified Container (`Dockerfile`):** Multi-stage Node.js 22 build compiling both the React/Vite SPA (`client/dist`) and Express/Prisma backend (`server/dist`), serving the SPA and REST API from a single stateless Cloud Run container on port `3000`.
+* **Durable Persistence (`NFR-03`, `BRV-03`):** Cloud SQL (PostgreSQL 15, connected via `/cloudsql/<PROJECT_ID>:<REGION>:tutorhub-pg`) stores all relational entities plus optional uploaded lecture files (`BookingAttachment.fileData` `BYTEA`) so data survives container restarts and redeployments. Health and readiness endpoints (`GET /api/health`, `GET /api/ready`) verify process liveness and DB connectivity.
+* **Secrets & Initial Provisioning (`deploy/deploy.sh`):** Runtime credentials (`tutorhub-database-url`, `tutorhub-jwt-secret`, `tutorhub-admin-password`, and optional `tutorhub-demo-password` with `--demo`) live exclusively in Google Secret Manager and are bound to the dedicated `tutorhub-runner` service account.
+* **CI/CD & Immutable Releases (`.github/workflows/ci-docker.yml`, `.github/workflows/deploy.yml`, `deploy/release.sh`):**
+  1. Every PR to `main`, `sprint-2-staging`, or `sprint-3-staging` runs `test-and-docker` (deploy script stub tests, PostgreSQL 15 migrate/seed/unit+integration tests with `--test-concurrency=1`, frontend ESLint + Vitest + Vite build, and production Docker build).
+  2. Pushes to `main` trigger `deploy.yml` (Workload Identity Federation, no static JSON keys), pushing the commit-SHA image to Artifact Registry, resolving its immutable `@sha256` digest, running `tutorhub-migrate` (`npx prisma migrate deploy && npm run seed`), updating Cloud Run traffic `100%` to the new revision, and executing `deploy/smoke_test.py`.
