@@ -15,6 +15,7 @@ import type {
   Subject,
   TeachingLevel,
   TutorProfile,
+  TutorReviewsResponse,
   UpdateSubjectRequest,
   UpdateTutorProfileRequest,
   User,
@@ -61,6 +62,7 @@ export interface MockAppValue {
   updateReview(reviewId: number, rating: number, comment: string): Promise<Review>
   fetchDirectory(filters: DirectoryFilters): Promise<TutorListing[]>
   fetchBookingById(bookingId: number): Promise<Booking>
+  getTutorReviews(tutorId: number): Promise<TutorReviewsResponse>
 
   getPendingTutors(): Promise<PendingTutor[]>
   approveTutor(tutorId: number): Promise<User>

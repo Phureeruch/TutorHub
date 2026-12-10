@@ -10,6 +10,7 @@ import { subjectNameOf } from '../../utils/lookups'
 import { AppLink } from '../ui/AppLink'
 import { DiscoveryBannerArt, EmptyStateArt, IconArrowRight } from '../ui/Illustrations'
 import { TimeTrack } from '../ui/TimeTrack'
+import { TutorReviewsModal } from '../ui/TutorReviewsModal'
 import { BookingModal } from './BookingModal'
 import { SubjectList } from './SubjectDetails'
 
@@ -23,9 +24,19 @@ for (let h = 0; h < 24; h++) {
 const START_HOURS = TIME_OPTIONS
 const END_HOURS = [...TIME_OPTIONS.slice(1), '24:00']
 
-function TutorEntry({ listing, onBook }: { listing: TutorListing; onBook(a: Availability): void }) {
-  const { user, profile, subjects, availabilities } = listing
+function TutorEntry({
+  listing,
+  onBook,
+  onViewReviews,
+}: {
+  listing: TutorListing
+  onBook(a: Availability): void
+  onViewReviews(): void
+}) {
+  const { user, profile, subjects, availabilities, ratingSummary } = listing
   const headingId = `tutor-${user.id}`
+  const reviewCount = ratingSummary?.reviewCount ?? 0
+  const avg = ratingSummary?.averageRating ?? null
   return (
     <article className="th-tutor" aria-labelledby={headingId}>
       <div className="th-tutor-about">
@@ -36,6 +47,20 @@ function TutorEntry({ listing, onBook }: { listing: TutorListing; onBook(a: Avai
           <div>
             <h2 id={headingId}>{user.name}</h2>
             <p className="th-tutor-rate">{formatRateRange(subjects.map((s) => s.hourlyPrice))}</p>
+            <div className="small mt-1">
+              {reviewCount > 0 && avg !== null ? (
+                <button
+                  type="button"
+                  className="btn-link-ink p-0 small"
+                  aria-label={`View reviews for ${user.name}`}
+                  onClick={onViewReviews}
+                >
+                  ★ {avg.toFixed(1)} ({reviewCount} {reviewCount === 1 ? 'review' : 'reviews'})
+                </button>
+              ) : (
+                <span className="text-muted-ink">No reviews yet</span>
+              )}
+            </div>
           </div>
         </div>
         {profile.bio && <p className="th-tutor-bio">{profile.bio}</p>}
@@ -90,6 +115,7 @@ export function StudentDiscoveryView() {
   const [endHour, setEndHour] = useState('')
   const [apiListings, setApiListings] = useState<TutorListing[] | null>(null)
   const [selection, setSelection] = useState<{ listing: TutorListing; availability: Availability } | null>(null)
+  const [reviewsTarget, setReviewsTarget] = useState<{ tutorId: number; tutorName: string } | null>(null)
   const [confirmed, setConfirmed] = useState<Booking | null>(null)
 
   useEffect(() => {
@@ -312,6 +338,7 @@ export function StudentDiscoveryView() {
                 setConfirmed(null)
                 setSelection({ listing, availability })
               }}
+              onViewReviews={() => setReviewsTarget({ tutorId: listing.user.id, tutorName: listing.user.name })}
             />
           ))}
         </div>
@@ -327,6 +354,13 @@ export function StudentDiscoveryView() {
             setSelection(null)
             setConfirmed(booking)
           }}
+        />
+      )}
+      {reviewsTarget && (
+        <TutorReviewsModal
+          tutorId={reviewsTarget.tutorId}
+          tutorName={reviewsTarget.tutorName}
+          onClose={() => setReviewsTarget(null)}
         />
       )}
     </main>

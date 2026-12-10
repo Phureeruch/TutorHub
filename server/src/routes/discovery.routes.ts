@@ -2,8 +2,10 @@
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 import {
-  getSubjects,
+  DiscoveryError,
   getApprovedTutors,
+  getSubjects,
+  getTutorReviews,
   listTutorDirectory,
 } from '../services/discovery.service.js';
 import { validateDiscoveryTimeWindow } from '../utils/discovery-time.js';
@@ -57,6 +59,27 @@ router.get('/tutors', async (_req: Request, res: Response) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Unable to get tutors.' });
+  }
+});
+
+// GET /api/tutors/:id/reviews
+router.get('/tutors/:id/reviews', async (req: Request, res: Response) => {
+  const tutorId = Number(req.params.id);
+  if (!Number.isInteger(tutorId) || tutorId <= 0) {
+    res.status(400).json({ message: 'Invalid tutor ID.' });
+    return;
+  }
+
+  try {
+    const result = await getTutorReviews(tutorId);
+    res.status(200).json(result);
+  } catch (error) {
+    if (error instanceof DiscoveryError) {
+      res.status(error.statusCode).json({ message: error.message });
+      return;
+    }
+    console.error(error);
+    res.status(500).json({ message: 'Unable to retrieve tutor reviews.' });
   }
 });
 

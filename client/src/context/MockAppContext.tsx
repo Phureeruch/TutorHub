@@ -508,6 +508,12 @@ export function MockAppProvider({
         const me = actor()
         return api.getBookingById(stateRef.current.db, me, bookingId)
       },
+      getTutorReviews: async (tutorId: number) => {
+        if (mode === 'api') {
+          return httpClient.getTutorReviews(tutorId)
+        }
+        return api.getTutorReviews(stateRef.current.db, tutorId)
+      },
       getPendingTutors: async () => {
         if (mode === 'api') {
           actor()
