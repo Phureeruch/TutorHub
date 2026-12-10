@@ -1,7 +1,7 @@
 # TutorHub Design System & Style Guide (Sprint 2 Light Mode)
 
-**Source of Truth:** `client/src/index.css` (`:root` custom properties) & `client/index.html` (`Plus Jakarta Sans`)  
-**Status:** Active for Sprint 2 (`BRV-04`). Dark Mode and Rating Stars / Trust Row / Tutor Review Stats are intentionally deferred to Sprint 3 (`F-17`–`F-19`).
+**Source of Truth:** `client/src/index.css` (`:root` + `[data-theme='dark']` custom properties) & `client/index.html` (`Plus Jakarta Sans`)  
+**Status:** Active for Sprint 2 (`BRV-04`) and updated in Sprint 3 (`F-17`–`F-19`) with `[data-theme='dark']` token overrides and `.th-subcard` surfaces.
 
 ---
 
@@ -62,4 +62,4 @@ All colors live in `:root` in `client/src/index.css`. **Never write raw hex or `
   - **Issue #6 (Lesson Completion, `F-16`):** Use `<Modal>` + `.btn-ink` for "Complete lesson", `.th-tag-primary` for `COMPLETED`, and `.th-panel` / `.th-detail` to display `lessonSummary`.
 - **Don't** add inline `style={{ color: '#...' }}` or raw hex values in `.tsx` files.
 - **Don't** remove `html { scroll-padding-top: 4.75rem; }` in `client/src/index.css` (guarded by `client/src/stickyNav.test.ts`).
-- **Don't** implement Dark Mode or Rating Stars yet — those belong to **Sprint 3** (`[data-theme="dark"]` token overrides in `index.css` + rating/review components for `F-17` / `F-18`).
+- **Do** use `.th-subcard` (never Bootstrap `bg-white`) for nested cards inside bookings/modals so both Light and Dark themes (`[data-theme='dark']` toggled via `AppNavbar.tsx` and persisted in `tutorhub:theme`) maintain WCAG AA contrast.

@@ -3,6 +3,13 @@ import 'dotenv/config';
 
 import bcrypt from 'bcrypt';
 import { prisma } from '../src/lib/prisma.js';
+import { buildCompletedDemoSeedPlan } from '../src/utils/demo-seed-plan.js';
+import {
+  computeOverlapMs,
+  getOverlappedBangkokDaysUtc,
+  HOUR_MS,
+  MAX_DAILY_TUTOR_HOURS,
+} from '../src/utils/time.validation.js';
 
 const isProduction = process.env.NODE_ENV === 'production';
 const seedDemoData = process.env.SEED_DEMO_DATA?.trim().toLowerCase() !== 'false';
@@ -125,19 +132,61 @@ const tutorSubjectData = [
   },
 ];
 
-function at(
-  now: Date,
-  dayOffset: number,
-  hours: number,
-  minutes = 0,
-): Date {
-  return new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate() + dayOffset,
-    hours,
-    minutes,
-  );
+async function hasBookingOverlap(
+  tutorId: number,
+  studentId: number,
+  startTime: Date,
+  endTime: Date,
+): Promise<boolean> {
+  const conflict = await prisma.booking.findFirst({
+    where: {
+      status: { not: 'CANCELLED' },
+      startTime: { lt: endTime },
+      endTime: { gt: startTime },
+      OR: [{ tutorId }, { studentId }],
+    },
+    select: { id: true },
+  });
+  return conflict !== null;
+}
+
+async function fitsWithinDailyTutorCapacity(
+  tutorId: number,
+  startTime: Date,
+  endTime: Date,
+): Promise<boolean> {
+  const days = getOverlappedBangkokDaysUtc(startTime, endTime);
+  for (const { dayStartUtc, dayEndUtc } of days) {
+    const [availabilities, bookings] = await Promise.all([
+      prisma.availability.findMany({
+        where: {
+          tutorId,
+          startTime: { lt: dayEndUtc },
+          endTime: { gt: dayStartUtc },
+        },
+        select: { startTime: true, endTime: true },
+      }),
+      prisma.booking.findMany({
+        where: {
+          tutorId,
+          status: { not: 'CANCELLED' },
+          startTime: { lt: dayEndUtc },
+          endTime: { gt: dayStartUtc },
+        },
+        select: { startTime: true, endTime: true },
+      }),
+    ]);
+
+    const existingMs = [...availabilities, ...bookings].reduce(
+      (sum, row) => sum + computeOverlapMs(row.startTime, row.endTime, dayStartUtc, dayEndUtc),
+      0,
+    );
+    const candidateMs = computeOverlapMs(startTime, endTime, dayStartUtc, dayEndUtc);
+    if (existingMs + candidateMs > MAX_DAILY_TUTOR_HOURS * HOUR_MS) {
+      return false;
+    }
+  }
+  return true;
 }
 
 async function main() {
@@ -147,38 +196,7 @@ async function main() {
     ? await bcrypt.hash(demoPassword, 12)
     : '';
 
-  const availabilityData = [
-    { email: 'alice@tutorhub.dev', start: [1, 9, 30], end: [1, 12, 30] },
-    { email: 'alice@tutorhub.dev', start: [2, 13, 0], end: [2, 14, 0] },
-    { email: 'alice@tutorhub.dev', start: [2, 15, 0], end: [2, 17, 0] },
-    { email: 'bob@tutorhub.dev', start: [1, 10, 0], end: [1, 12, 0] },
-    { email: 'bob@tutorhub.dev', start: [2, 13, 30], end: [2, 16, 30] },
-    { email: 'bob@tutorhub.dev', start: [4, 9, 0], end: [4, 10, 0] },
-    { email: 'bob@tutorhub.dev', start: [4, 12, 0], end: [4, 13, 0] },
-  ] as const;
-
-  const bookingData = [
-    {
-      studentEmail: 'charlie@tutorhub.dev',
-      tutorEmail: 'alice@tutorhub.dev',
-      subjectName: 'Python Basics',
-      startTime: at(now, 2, 14),
-      endTime: at(now, 2, 15),
-      durationHours: 1,
-      hourlyPriceSnapshot: 400,
-      notes: 'Loops and list comprehensions, please.',
-    },
-    {
-      studentEmail: 'charlie@tutorhub.dev',
-      tutorEmail: 'bob@tutorhub.dev',
-      subjectName: 'Calculus I',
-      startTime: at(now, 4, 10),
-      endTime: at(now, 4, 12),
-      durationHours: 2,
-      hourlyPriceSnapshot: 300,
-      notes: 'Limits and derivatives before the midterm.',
-    },
-  ];
+  const demoPlan = buildCompletedDemoSeedPlan(now);
 
   // 1. Create or update accounts (admin only when SEED_DEMO_DATA=false).
   const accountsToSeed = seedDemoData
@@ -287,38 +305,51 @@ async function main() {
       });
     }
 
-    // 5. Create demo availabilities.
-    for (const item of availabilityData) {
+    // 5. Create demo availabilities (overlap- and 8h daily capacity-safe).
+    let seededAvailabilities = 0;
+    for (const item of demoPlan.availabilities) {
       const tutorId = userIds.get(item.email);
 
       if (tutorId === undefined) {
         throw new Error(`Missing tutor: ${item.email}`);
       }
 
-      const startTime = at(now, ...item.start);
-      const endTime = at(now, ...item.end);
+      const [overlappingAvailability, overlappingBooking, withinCap] = await Promise.all([
+        prisma.availability.findFirst({
+          where: {
+            tutorId,
+            startTime: { lt: item.endTime },
+            endTime: { gt: item.startTime },
+          },
+          select: { id: true },
+        }),
+        prisma.booking.findFirst({
+          where: {
+            tutorId,
+            status: { not: 'CANCELLED' },
+            startTime: { lt: item.endTime },
+            endTime: { gt: item.startTime },
+          },
+          select: { id: true },
+        }),
+        fitsWithinDailyTutorCapacity(tutorId, item.startTime, item.endTime),
+      ]);
 
-      const existing = await prisma.availability.findFirst({
-        where: {
-          tutorId,
-          startTime,
-          endTime,
-        },
-      });
-
-      if (!existing) {
+      if (!overlappingAvailability && !overlappingBooking && withinCap) {
         await prisma.availability.create({
           data: {
             tutorId,
-            startTime,
-            endTime,
+            startTime: item.startTime,
+            endTime: item.endTime,
           },
         });
+        seededAvailabilities += 1;
       }
     }
 
-    // 6. Create demo bookings.
-    for (const item of bookingData) {
+    // 6. Create future confirmed demo bookings (overlap-safe for GiST constraints).
+    let seededConfirmedBookings = 0;
+    for (const item of demoPlan.confirmedBookings) {
       const studentId = userIds.get(item.studentEmail);
       const tutorId = userIds.get(item.tutorEmail);
       const subjectId = subjectIds.get(item.subjectName);
@@ -338,9 +369,10 @@ async function main() {
           subjectId,
           notes: item.notes,
         },
+        select: { id: true },
       });
 
-      if (!existing) {
+      if (!existing && !(await hasBookingOverlap(tutorId, studentId, item.startTime, item.endTime))) {
         await prisma.booking.create({
           data: {
             studentId,
@@ -350,26 +382,106 @@ async function main() {
             endTime: item.endTime,
             durationHours: item.durationHours,
             hourlyPriceSnapshot: item.hourlyPriceSnapshot,
-            totalPrice:
-              item.hourlyPriceSnapshot * item.durationHours,
+            totalPrice: item.totalPrice,
             notes: item.notes,
             status: 'CONFIRMED',
             paymentStatus: 'SUCCESS',
           },
         });
+        seededConfirmedBookings += 1;
       }
     }
-  }
 
-  console.log('TutorHub seed completed successfully.');
-  console.log(`Accounts: ${accountsToSeed.length}${!seedDemoData ? ' (Admin only)' : ''}`);
-  console.log(`Subjects: ${subjectData.length}`);
-  if (seedDemoData) {
+    // 7. Create a COMPLETED demo booking + sample Review (F-19 / SRS §9.2).
+    const completedDemo = demoPlan.completedBooking;
+    const completedStudentId = userIds.get(completedDemo.studentEmail);
+    const completedTutorId = userIds.get(completedDemo.tutorEmail);
+    const completedSubjectId = subjectIds.get(completedDemo.subjectName);
+
+    if (
+      completedStudentId === undefined ||
+      completedTutorId === undefined ||
+      completedSubjectId === undefined
+    ) {
+      throw new Error(`Missing completed demo booking relation: ${completedDemo.notes}`);
+    }
+
+    let completedBookingRecord = await prisma.booking.findFirst({
+      where: {
+        studentId: completedStudentId,
+        tutorId: completedTutorId,
+        subjectId: completedSubjectId,
+        status: 'COMPLETED',
+        notes: completedDemo.notes,
+      },
+      select: { id: true },
+    });
+
+    if (!completedBookingRecord) {
+      for (const window of completedDemo.candidateWindows) {
+        if (
+          !(await hasBookingOverlap(
+            completedTutorId,
+            completedStudentId,
+            window.startTime,
+            window.endTime,
+          ))
+        ) {
+          completedBookingRecord = await prisma.booking.create({
+            data: {
+              studentId: completedStudentId,
+              tutorId: completedTutorId,
+              subjectId: completedSubjectId,
+              startTime: window.startTime,
+              endTime: window.endTime,
+              durationHours: completedDemo.durationHours,
+              hourlyPriceSnapshot: completedDemo.hourlyPriceSnapshot,
+              totalPrice: completedDemo.totalPrice,
+              notes: completedDemo.notes,
+              lessonSummary: completedDemo.lessonSummary,
+              status: 'COMPLETED',
+              paymentStatus: 'SUCCESS',
+            },
+            select: { id: true },
+          });
+          break;
+        }
+      }
+    }
+
+    if (completedBookingRecord) {
+      const existingReview = await prisma.review.findUnique({
+        where: { bookingId: completedBookingRecord.id },
+        select: { id: true },
+      });
+
+      if (!existingReview) {
+        await prisma.review.create({
+          data: {
+            bookingId: completedBookingRecord.id,
+            studentId: completedStudentId,
+            rating: demoPlan.sampleReview.rating,
+            comment: demoPlan.sampleReview.comment,
+          },
+        });
+      }
+    }
+
+    console.log('TutorHub seed completed successfully.');
+    console.log(`Accounts: ${accountsToSeed.length}`);
+    console.log(`Subjects: ${subjectData.length}`);
     console.log(`Tutor profiles: ${tutorProfileData.length}`);
     console.log(`Tutor subjects: ${tutorSubjectData.length}`);
-    console.log(`Availability windows: ${availabilityData.length}`);
-    console.log(`Demo bookings: ${bookingData.length}`);
+    console.log(
+      `Availability windows: ${demoPlan.availabilities.length} planned (${seededAvailabilities} newly inserted)`,
+    );
+    console.log(
+      `Demo bookings: ${demoPlan.confirmedBookings.length + 1} planned (${seededConfirmedBookings} new confirmed)`,
+    );
   } else {
+    console.log('TutorHub seed completed successfully.');
+    console.log(`Accounts: ${accountsToSeed.length} (Admin only)`);
+    console.log(`Subjects: ${subjectData.length}`);
     console.log('Demo data omitted (SEED_DEMO_DATA=false).');
   }
 }

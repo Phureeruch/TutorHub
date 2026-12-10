@@ -97,6 +97,26 @@ test('F-18 HTTP API: GET /api/tutors/:id/reviews and ratingSummary on GET /api/a
   const subject = await prisma.subject.create({ data: { name: `Ratings Subj ${randomUUID()}` } });
   subjectIds.push(subject.id);
 
+  await prisma.tutorSubject.create({
+    data: {
+      tutorProfileId: profile1.id,
+      subjectId: subject.id,
+      hourlyPrice: '400.00',
+      levels: ['UNDERGRADUATE'],
+      topics: 'Aggregate rating verification',
+    },
+  });
+
+  const availStart = new Date(Date.now() + 48 * 60 * 60 * 1000);
+  availStart.setMinutes(0, 0, 0);
+  const avail = await prisma.availability.create({
+    data: {
+      tutorId: tutor.id,
+      startTime: availStart,
+      endTime: new Date(availStart.getTime() + 2 * 60 * 60 * 1000),
+    },
+  });
+
   const start = new Date(Date.now() + 24 * 60 * 60 * 1000);
   const end = new Date(start.getTime() + 60 * 60 * 1000);
 
@@ -167,4 +187,20 @@ test('F-18 HTTP API: GET /api/tutors/:id/reviews and ratingSummary on GET /api/a
 
   const unapprovedRes = await fetch(`${baseUrl}/api/tutors/${unapprovedTutor.id}/reviews`);
   assert.equal(unapprovedRes.status, 404);
+
+  // Verify GET /api/availability includes ratingSummary on tutor listing
+  const availabilityRes = await fetch(`${baseUrl}/api/availability?tutorId=${tutor.id}`);
+  assert.equal(availabilityRes.status, 200);
+  const listings = (await availabilityRes.json()) as {
+    user: { id: number };
+    ratingSummary?: { averageRating: number | null; reviewCount: number };
+  }[];
+  const tutorListing = listings.find((entry) => entry.user.id === tutor.id);
+  assert.ok(tutorListing);
+  assert.deepEqual(tutorListing.ratingSummary, {
+    averageRating: 4.5,
+    reviewCount: 2,
+  });
+
+  await prisma.availability.delete({ where: { id: avail.id } });
 });
