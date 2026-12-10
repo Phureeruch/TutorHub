@@ -10,8 +10,9 @@ import { BookingDetailModal } from '../ui/BookingDetailModal'
 import { CancelBookingModal } from '../ui/CancelBookingModal'
 import { EmptyStateArt } from '../ui/Illustrations'
 import { BookingStatusTags, PriceSnapshot } from '../ui/PriceSnapshot'
+import { ReviewModal } from '../ui/ReviewModal'
 
-/** F-05 / F-10 / FR-11 / FR-12: the signed-in student's own bookings and 3-tier cancellation. */
+/** F-05 / F-10 / F-17 / FR-11 / FR-12 / FR-14: the signed-in student's own bookings, cancellation, and reviews. */
 export function StudentBookingsView() {
   const user = useCurrentUser()
   const { db } = useMockApp()
@@ -19,6 +20,7 @@ export function StudentBookingsView() {
   const bookings = listBookings(db, user)
   const [selectedBookingId, setSelectedBookingId] = useState<number | null>(null)
   const [cancellingBooking, setCancellingBooking] = useState<Booking | null>(null)
+  const [reviewingBooking, setReviewingBooking] = useState<Booking | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
   return (
@@ -74,6 +76,16 @@ export function StudentBookingsView() {
                       </p>
                     </div>
                   )}
+                  {b.status === 'COMPLETED' && b.review && (
+                    <div className="mt-2 p-2 rounded border small bg-white">
+                      <strong className="d-block mb-1">
+                        Your review: {'★'.repeat(b.review.rating)}{'☆'.repeat(5 - b.review.rating)} ({b.review.rating}/5)
+                      </strong>
+                      <p className="mb-0 text-muted-ink" style={{ whiteSpace: 'pre-wrap' }}>
+                        {b.review.comment}
+                      </p>
+                    </div>
+                  )}
                   <div className="mt-2 d-flex flex-wrap gap-2">
                     <button
                       type="button"
@@ -83,6 +95,20 @@ export function StudentBookingsView() {
                     >
                       Details
                     </button>
+                    {b.status === 'COMPLETED' && (
+                      <button
+                        type="button"
+                        className="btn btn-outline-ink btn-sm"
+                        aria-label={
+                          b.review
+                            ? `Edit review for booking #${b.id}`
+                            : `Write a review for booking #${b.id}`
+                        }
+                        onClick={() => setReviewingBooking(b)}
+                      >
+                        {b.review ? 'Edit review' : 'Write a review'}
+                      </button>
+                    )}
                     {canCancel && (
                       <button
                         type="button"
@@ -120,6 +146,22 @@ export function StudentBookingsView() {
             setCancellingBooking(null)
             setNotice(
               `Cancelled booking #${res.booking.id}. Refund: ${res.refundPercentage}% (${formatMoney(res.refundAmount)}).`,
+            )
+          }}
+        />
+      )}
+      {reviewingBooking !== null && (
+        <ReviewModal
+          booking={reviewingBooking}
+          existingReview={reviewingBooking.review}
+          onClose={() => setReviewingBooking(null)}
+          onSaved={() => {
+            const wasEditing = Boolean(reviewingBooking.review)
+            setReviewingBooking(null)
+            setNotice(
+              wasEditing
+                ? `Updated review for booking #${reviewingBooking.id}.`
+                : `Submitted review for booking #${reviewingBooking.id}.`,
             )
           }}
         />

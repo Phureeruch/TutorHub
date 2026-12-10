@@ -66,6 +66,27 @@ export interface NamedEntity {
   name: string
 }
 
+export interface Review {
+  id: number
+  bookingId: number
+  studentId: number
+  rating: number
+  comment: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CreateReviewRequest {
+  bookingId: number
+  rating: number
+  comment: string
+}
+
+export interface UpdateReviewRequest {
+  rating: number
+  comment: string
+}
+
 export interface Booking {
   id: number
   studentId: number
@@ -83,6 +104,7 @@ export interface Booking {
   notes: string | null
   attachments: BookingAttachment[]
   lessonSummary: string | null
+  review?: Review | null
   status: BookingStatus
   paymentStatus: PaymentStatus
   cancelledBy: Role | null

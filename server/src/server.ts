@@ -12,6 +12,7 @@ import tutorRoutes from './routes/tutor.routes.js';
 import discoveryRoutes from './routes/discovery.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 import attachmentRoutes from './routes/attachment.routes.js';
+import reviewRoutes from './routes/review.routes.js';
 
 export const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -86,6 +87,7 @@ app.use('/api', discoveryRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/bookings', bookingRoutes);
 app.use('/api/attachments', attachmentRoutes);
+app.use('/api/reviews', reviewRoutes);
 
 // In production, serve the built React frontend when available
 const clientDistPath = path.resolve(process.env.CLIENT_DIST_DIR || '../client/dist');

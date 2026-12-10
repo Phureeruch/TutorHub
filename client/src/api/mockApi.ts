@@ -629,6 +629,103 @@ export function completeBooking(
   }
 }
 
+/** F-17: Student Review Submission & In-Place Editing */
+function validateMockReviewInput(rating: number, comment: string): { rating: number; comment: string } {
+  if (typeof rating !== 'number' || !Number.isInteger(rating) || rating < 1 || rating > 5) {
+    throw new ApiError(400, 'Rating must be a whole number from 1 to 5.')
+  }
+  const trimmed = typeof comment === 'string' ? comment.trim() : ''
+  if (!trimmed) {
+    throw new ApiError(400, 'Enter a written review comment.')
+  }
+  if (trimmed.length > 1000) {
+    throw new ApiError(400, 'Review comment must be 1000 characters or fewer.')
+  }
+  return { rating, comment: trimmed }
+}
+
+export function createReview(
+  db: MockDb,
+  actor: User,
+  bookingId: number,
+  rating: number,
+  comment: string,
+  now: Date = new Date(),
+): Mutation<import('../types/types').Review> {
+  if (actor.role !== 'STUDENT') {
+    throw new ApiError(403, 'Only students can submit lesson reviews.')
+  }
+  const existing = db.bookings.find((b) => b.id === bookingId)
+  if (!existing) throw new ApiError(404, 'Booking not found.')
+  if (existing.studentId !== actor.id) {
+    throw new ApiError(403, 'You can only review your own bookings.')
+  }
+  if (existing.status !== 'COMPLETED') {
+    throw new ApiError(400, 'You can only review completed lessons.')
+  }
+  if (existing.review) {
+    throw new ApiError(409, 'You have already reviewed this lesson. Edit your existing review instead.')
+  }
+
+  const valid = validateMockReviewInput(rating, comment)
+  const stamp = now.toISOString()
+  const maxReviewId = db.bookings.reduce((max, b) => Math.max(max, b.review?.id ?? 0), 0)
+  const review: import('../types/types').Review = {
+    id: maxReviewId + 1,
+    bookingId: existing.id,
+    studentId: actor.id,
+    rating: valid.rating,
+    comment: valid.comment,
+    createdAt: stamp,
+    updatedAt: stamp,
+  }
+
+  const updatedBooking: Booking = { ...existing, review }
+  return {
+    db: {
+      ...db,
+      bookings: db.bookings.map((b) => (b.id === existing.id ? updatedBooking : b)),
+    },
+    data: review,
+  }
+}
+
+export function updateReview(
+  db: MockDb,
+  actor: User,
+  reviewId: number,
+  rating: number,
+  comment: string,
+  now: Date = new Date(),
+): Mutation<import('../types/types').Review> {
+  if (actor.role !== 'STUDENT') {
+    throw new ApiError(403, 'Only students can edit lesson reviews.')
+  }
+  const existingBooking = db.bookings.find((b) => b.review?.id === reviewId)
+  if (!existingBooking || !existingBooking.review) {
+    throw new ApiError(404, 'Review not found.')
+  }
+  if (existingBooking.review.studentId !== actor.id) {
+    throw new ApiError(403, 'You can only edit your own reviews.')
+  }
+
+  const valid = validateMockReviewInput(rating, comment)
+  const updatedReview: import('../types/types').Review = {
+    ...existingBooking.review,
+    rating: valid.rating,
+    comment: valid.comment,
+    updatedAt: now.toISOString(),
+  }
+  const updatedBooking: Booking = { ...existingBooking, review: updatedReview }
+  return {
+    db: {
+      ...db,
+      bookings: db.bookings.map((b) => (b.id === existingBooking.id ? updatedBooking : b)),
+    },
+    data: updatedReview,
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Discovery (SDS §4.2 GET /api/availability)
 // ---------------------------------------------------------------------------
