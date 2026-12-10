@@ -735,6 +735,52 @@ export interface TutorListing {
   profile: TutorProfile
   subjects: RatedSubject[]
   availabilities: Availability[]
+  ratingSummary?: import('../types/types').RatingSummary
+}
+
+export function computeRatingSummary(ratings: number[]): import('../types/types').RatingSummary {
+  const reviewCount = ratings.length
+  if (reviewCount === 0) return { averageRating: null, reviewCount: 0 }
+  const sum = ratings.reduce((acc, value) => acc + value, 0)
+  return {
+    averageRating: Math.round((sum / reviewCount + Number.EPSILON) * 10) / 10,
+    reviewCount,
+  }
+}
+
+export function getTutorReviews(
+  db: MockDb,
+  tutorId: number,
+): import('../types/types').TutorReviewsResponse {
+  const tutor = db.users.find((u) => u.id === tutorId && u.role === 'TUTOR' && u.isApproved)
+  if (!tutor) throw new ApiError(404, 'Tutor not found.')
+
+  const rows = db.bookings
+    .filter((b) => b.tutorId === tutorId && b.review != null)
+    .map((b) => {
+      const review = b.review!
+      const student = db.users.find((u) => u.id === review.studentId)
+      const subject = db.subjects.find((s) => s.id === b.subjectId)
+      return {
+        id: review.id,
+        bookingId: review.bookingId,
+        studentName: student?.name ?? 'Student',
+        subjectName: subject?.name ?? 'Lesson',
+        rating: review.rating,
+        comment: review.comment,
+        createdAt: review.createdAt,
+        updatedAt: review.updatedAt,
+      }
+    })
+    .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
+
+  const summary = computeRatingSummary(rows.map((r) => r.rating))
+  return {
+    tutorId: tutor.id,
+    averageRating: summary.averageRating,
+    reviewCount: summary.reviewCount,
+    reviews: rows,
+  }
 }
 
 export interface TutorDirectoryFilter {
@@ -767,6 +813,11 @@ export function listTutorDirectory(
           user,
           profile,
           subjects: subjectsOfTutor(db, user.id),
+          ratingSummary: computeRatingSummary(
+            db.bookings
+              .filter((b) => b.tutorId === user.id && b.review != null)
+              .map((b) => b.review!.rating),
+          ),
           availabilities: db.availabilities
             .filter((a) => {
               if (a.tutorId !== user.id) return false

@@ -2,6 +2,17 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { isSlotInBangkokTimeWindow } from '../utils/discovery-time.js';
+import { computeRatingSummary } from '../utils/tutor-ratings.js';
+
+export class DiscoveryError extends Error {
+  constructor(
+    public statusCode: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'DiscoveryError';
+  }
+}
 
 const HOUR_MS = 60 * 60 * 1000;
 const BANGKOK_OFFSET_MS = 7 * 60 * 60 * 1000;
@@ -180,6 +191,18 @@ export async function listTutorDirectory(
           startTime: 'asc',
         },
       },
+      tutorBookings: {
+        where: {
+          review: { isNot: null },
+        },
+        select: {
+          review: {
+            select: {
+              rating: true,
+            },
+          },
+        },
+      },
     },
     orderBy: {
       id: 'asc',
@@ -230,6 +253,11 @@ export async function listTutorDirectory(
         })),
 
         availabilities,
+        ratingSummary: computeRatingSummary(
+          tutor.tutorBookings
+            .map((booking) => booking.review?.rating)
+            .filter((rating): rating is number => typeof rating === 'number'),
+        ),
       };
     })
     .filter((tutor) => tutor !== null)
@@ -240,4 +268,70 @@ export async function listTutorDirectory(
           filters.endHour === undefined) ||
         tutor.availabilities.length > 0,
     );
+}
+
+export async function getTutorReviews(tutorId: number) {
+  const tutor = await prisma.user.findFirst({
+    where: {
+      id: tutorId,
+      role: 'TUTOR',
+      isApproved: true,
+    },
+    select: { id: true },
+  });
+
+  if (!tutor) {
+    throw new DiscoveryError(404, 'Tutor not found.');
+  }
+
+  const rows = await prisma.review.findMany({
+    where: {
+      booking: {
+        tutorId,
+      },
+    },
+    select: {
+      id: true,
+      bookingId: true,
+      rating: true,
+      comment: true,
+      createdAt: true,
+      updatedAt: true,
+      student: {
+        select: {
+          name: true,
+        },
+      },
+      booking: {
+        select: {
+          subject: {
+            select: {
+              name: true,
+            },
+          },
+        },
+      },
+    },
+    orderBy: {
+      updatedAt: 'desc',
+    },
+  });
+
+  const summary = computeRatingSummary(rows.map((row) => row.rating));
+
+  return {
+    tutorId: tutor.id,
+    averageRating: summary.averageRating,
+    reviewCount: summary.reviewCount,
+    reviews: rows.map((row) => ({
+      id: row.id,
+      bookingId: row.bookingId,
+      studentName: row.student.name,
+      subjectName: row.booking.subject.name,
+      rating: row.rating,
+      comment: row.comment,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    })),
+  };
 }

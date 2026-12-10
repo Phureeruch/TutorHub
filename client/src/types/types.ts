@@ -87,6 +87,29 @@ export interface UpdateReviewRequest {
   comment: string
 }
 
+export interface RatingSummary {
+  averageRating: number | null
+  reviewCount: number
+}
+
+export interface TutorReviewItem {
+  id: number
+  bookingId: number
+  studentName: string
+  subjectName: string
+  rating: number
+  comment: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface TutorReviewsResponse {
+  tutorId: number
+  averageRating: number | null
+  reviewCount: number
+  reviews: TutorReviewItem[]
+}
+
 export interface Booking {
   id: number
   studentId: number

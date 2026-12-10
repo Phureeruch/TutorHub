@@ -313,6 +313,10 @@ export const httpClient = {
     })
   },
 
+  async getTutorReviews(tutorId: number): Promise<import('../types/types').TutorReviewsResponse> {
+    return request<import('../types/types').TutorReviewsResponse>(`/api/tutors/${tutorId}/reviews`)
+  },
+
   async getAdminSummary(): Promise<AdminSummary> {
     return request<AdminSummary>('/api/admin/summary')
   },
