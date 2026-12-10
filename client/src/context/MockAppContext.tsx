@@ -475,6 +475,26 @@ export function MockAppProvider({
         const me = actor()
         return mutate((db) => api.completeBooking(db, me, bookingId, lessonSummary))
       },
+      createReview: async (bookingId, rating, comment) => {
+        if (mode === 'api') {
+          const me = actor()
+          const review = await httpClient.createReview(bookingId, rating, comment)
+          await hydrateFromApi(me)
+          return review
+        }
+        const me = actor()
+        return mutate((db) => api.createReview(db, me, bookingId, rating, comment, new Date()))
+      },
+      updateReview: async (reviewId, rating, comment) => {
+        if (mode === 'api') {
+          const me = actor()
+          const review = await httpClient.updateReview(reviewId, rating, comment)
+          await hydrateFromApi(me)
+          return review
+        }
+        const me = actor()
+        return mutate((db) => api.updateReview(db, me, reviewId, rating, comment, new Date()))
+      },
       fetchDirectory: async (filters: DirectoryFilters) => {
         if (mode === 'api') {
           return httpClient.listTutorDirectory(filters)
@@ -487,6 +507,12 @@ export function MockAppProvider({
         }
         const me = actor()
         return api.getBookingById(stateRef.current.db, me, bookingId)
+      },
+      getTutorReviews: async (tutorId: number) => {
+        if (mode === 'api') {
+          return httpClient.getTutorReviews(tutorId)
+        }
+        return api.getTutorReviews(stateRef.current.db, tutorId)
       },
       getPendingTutors: async () => {
         if (mode === 'api') {

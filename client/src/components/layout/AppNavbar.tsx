@@ -3,6 +3,7 @@ import { useCurrentUser, useMockApp } from '../../context/appContext'
 import type { AppPath } from '../../routing/routes'
 import type { Role } from '../../types/types'
 import { initialsOf } from '../../utils/format'
+import { applyTheme, getInitialTheme, type ThemeMode } from '../../utils/theme'
 import { AppLink } from '../ui/AppLink'
 import { BrandMark } from '../ui/Illustrations'
 
@@ -101,6 +102,13 @@ function AccountMenu() {
 export function AppNavbar({ currentPath }: { currentPath: string }) {
   const user = useCurrentUser()
   const [open, setOpen] = useState(false)
+  const [theme, setTheme] = useState<ThemeMode>(() => getInitialTheme())
+
+  const toggleTheme = () => {
+    const next: ThemeMode = theme === 'dark' ? 'light' : 'dark'
+    setTheme(next)
+    applyTheme(next)
+  }
 
   return (
     <header className="th-nav">
@@ -111,7 +119,7 @@ export function AppNavbar({ currentPath }: { currentPath: string }) {
         </AppLink>
         <button
           type="button"
-          className="btn btn-outline-ink btn-sm d-md-none ms-auto"
+          className="btn btn-outline-ink btn-sm d-md-none"
           aria-expanded={open}
           aria-controls="th-nav-menu"
           onClick={() => setOpen((v) => !v)}
@@ -134,7 +142,19 @@ export function AppNavbar({ currentPath }: { currentPath: string }) {
             ))}
           </ul>
         </div>
-        <AccountMenu />
+        <div className="th-nav-actions">
+          <button
+            type="button"
+            className="btn btn-outline-ink btn-sm"
+            aria-label="Dark mode"
+            aria-pressed={theme === 'dark'}
+            onClick={toggleTheme}
+          >
+            <span aria-hidden="true">{theme === 'dark' ? '☾' : '☀'}</span>
+            <span className="d-none d-sm-inline">{theme === 'dark' ? 'Dark' : 'Light'}</span>
+          </button>
+          <AccountMenu />
+        </div>
       </nav>
     </header>
   )

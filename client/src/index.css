@@ -95,6 +95,7 @@
   --th-shadow-md: 0 8px 20px -6px rgba(0, 7, 45, 0.09), 0 2px 5px rgba(0, 7, 45, 0.04);
   --th-shadow-lg: 0 16px 36px -10px rgba(0, 7, 45, 0.14), 0 4px 10px rgba(0, 7, 45, 0.05);
   --th-shadow: rgba(0, 7, 45, 0.13);
+  --th-backdrop-bg: var(--th-navy);
 
   /* ---------- 6. Bootstrap 5.3 Variable Overrides ---------- */
   --bs-body-bg: var(--th-bg);
@@ -106,13 +107,66 @@
   --bs-border-color: var(--th-border);
   --bs-link-color: var(--th-blue-text);
   --bs-link-color-rgb: 53, 84, 161;
-  --bs-link-hover-color: var(--th-navy);
+  --bs-link-hover-color: var(--th-ink);
   --bs-link-hover-color-rgb: 0, 7, 45;
   --bs-heading-color: var(--th-ink);
   --bs-focus-ring-color: var(--th-blue-ring);
   --bs-border-radius: var(--th-radius-md);
   --bs-border-radius-sm: var(--th-radius-sm);
   --bs-border-radius-lg: var(--th-radius-lg);
+}
+
+/* ---------- Dark Mode Token Overrides (BRV-04 / TD-02 / F-19) ---------- */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --th-bg: #0b1124;
+  --th-surface: #111a36;
+  --th-raised: #162042;
+  --th-ink: #f7f4ea;
+  --th-ink-muted: rgba(247, 244, 234, 0.74);
+  --th-border: rgba(247, 244, 234, 0.13);
+  --th-border-strong: rgba(247, 244, 234, 0.25);
+
+  --th-blue: #6f90de;
+  --th-blue-button: #3d5eae;
+  --th-blue-button-hover: #4b6ec2;
+  --th-blue-button-active: #325099;
+  --th-blue-text: #9db8f7;
+  --th-blue-tint: rgba(111, 144, 222, 0.16);
+  --th-blue-tint-strong: rgba(111, 144, 222, 0.28);
+  --th-blue-border: rgba(157, 184, 247, 0.36);
+  --th-blue-ring: rgba(111, 144, 222, 0.36);
+  --th-accent: var(--th-blue-tint-strong);
+  --th-accent-deep: rgba(111, 144, 222, 0.38);
+
+  --th-navy-faint: rgba(247, 244, 234, 0.05);
+  --th-navy-hatch: rgba(247, 244, 234, 0.14);
+  --th-navy-hatch-strong: rgba(247, 244, 234, 0.22);
+  --th-navy-divider: rgba(247, 244, 234, 0.24);
+
+  --th-success: #7ee2b0;
+  --th-success-bg: rgba(36, 130, 88, 0.22);
+  --th-success-border: rgba(126, 226, 176, 0.34);
+
+  --th-warning: #f6c977;
+  --th-warning-bg: rgba(180, 120, 28, 0.22);
+  --th-warning-border: rgba(246, 201, 119, 0.34);
+
+  --th-danger: #fca5a5;
+  --th-danger-hover: #b93838;
+  --th-danger-bg: rgba(185, 56, 56, 0.22);
+  --th-danger-border: rgba(252, 165, 165, 0.34);
+  --th-danger-ring: rgba(252, 165, 165, 0.28);
+
+  --th-shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.28), 0 1px 2px rgba(0, 0, 0, 0.22);
+  --th-shadow-md: 0 8px 20px -6px rgba(0, 0, 0, 0.42), 0 2px 6px rgba(0, 0, 0, 0.24);
+  --th-shadow-lg: 0 16px 36px -10px rgba(0, 0, 0, 0.56), 0 4px 12px rgba(0, 0, 0, 0.28);
+  --th-shadow: rgba(0, 0, 0, 0.36);
+  --th-backdrop-bg: #020513;
+
+  --bs-link-color-rgb: 157, 184, 247;
+  --bs-link-hover-color-rgb: 247, 244, 234;
 }
 
 /* ---------- Base & Document ---------- */
@@ -176,7 +230,7 @@ a {
 }
 
 a:hover {
-  color: var(--th-navy);
+  color: var(--th-ink);
 }
 
 :focus-visible {
@@ -309,13 +363,13 @@ a:hover {
 
 /* Soft Blue Tinted Secondary Button */
 .btn-accent {
-  --bs-btn-color: var(--th-navy);
+  --bs-btn-color: var(--th-ink);
   --bs-btn-bg: var(--th-blue-tint-strong);
   --bs-btn-border-color: var(--th-blue-border);
-  --bs-btn-hover-color: var(--th-navy);
+  --bs-btn-hover-color: var(--th-ink);
   --bs-btn-hover-bg: var(--th-accent-deep);
   --bs-btn-hover-border-color: var(--th-blue);
-  --bs-btn-active-color: var(--th-navy);
+  --bs-btn-active-color: var(--th-ink);
   --bs-btn-active-bg: var(--th-accent-deep);
   --bs-btn-active-border-color: var(--th-blue);
   --bs-btn-focus-shadow-rgb: 84, 118, 196;
@@ -324,13 +378,13 @@ a:hover {
 /* Outline / Secondary Button */
 .btn-outline-ink,
 .btn-secondary {
-  --bs-btn-color: var(--th-navy);
+  --bs-btn-color: var(--th-ink);
   --bs-btn-bg: var(--th-raised);
   --bs-btn-border-color: var(--th-border-strong);
   --bs-btn-hover-color: var(--th-blue-text);
   --bs-btn-hover-bg: var(--th-blue-tint);
   --bs-btn-hover-border-color: var(--th-blue);
-  --bs-btn-active-color: var(--th-navy);
+  --bs-btn-active-color: var(--th-ink);
   --bs-btn-active-bg: var(--th-blue-tint-strong);
   --bs-btn-active-border-color: var(--th-blue);
   --bs-btn-focus-shadow-rgb: 84, 118, 196;
@@ -341,10 +395,10 @@ a:hover {
   --bs-btn-color: var(--th-blue-text);
   --bs-btn-bg: transparent;
   --bs-btn-border-color: transparent;
-  --bs-btn-hover-color: var(--th-navy);
+  --bs-btn-hover-color: var(--th-ink);
   --bs-btn-hover-bg: var(--th-blue-tint);
   --bs-btn-hover-border-color: transparent;
-  --bs-btn-active-color: var(--th-navy);
+  --bs-btn-active-color: var(--th-ink);
   --bs-btn-active-bg: var(--th-blue-tint-strong);
   --bs-btn-focus-shadow-rgb: 84, 118, 196;
 }
@@ -379,13 +433,13 @@ a:hover {
 }
 
 .btn-link-ink:hover {
-  color: var(--th-navy);
+  color: var(--th-ink);
 }
 
 /* ---------- Forms ---------- */
 .form-control,
 .form-select {
-  background-color: var(--th-cream);
+  background-color: var(--th-bg);
   border-color: var(--th-border-strong);
   border-radius: var(--th-radius-md);
   color: var(--th-ink);
@@ -490,6 +544,12 @@ a:hover {
   box-shadow: var(--th-shadow-sm);
 }
 
+.th-subcard {
+  background: var(--th-surface);
+  border: 1px solid var(--th-border);
+  border-radius: var(--th-radius-sm);
+}
+
 /* ---------- Status Notices ---------- */
 .th-notice {
   border-radius: var(--th-radius-md);
@@ -501,7 +561,7 @@ a:hover {
 
 .th-notice-info {
   background: var(--th-blue-tint);
-  color: var(--th-navy);
+  color: var(--th-ink);
   border-color: var(--th-blue-border);
 }
 
@@ -601,7 +661,7 @@ button.th-pill:hover {
   --bs-table-bg: transparent;
   --bs-table-color: var(--th-ink);
   --bs-table-border-color: var(--th-border);
-  --bs-table-striped-bg: var(--th-cream);
+  --bs-table-striped-bg: var(--th-bg);
   --bs-table-striped-color: var(--th-ink);
   --bs-table-hover-bg: var(--th-blue-tint);
   margin: 0;
@@ -765,7 +825,7 @@ button.th-pill:hover {
   font-weight: 800;
   font-size: 1.1rem;
   letter-spacing: -0.03em;
-  color: var(--th-navy);
+  color: var(--th-ink);
   text-decoration: none;
   display: inline-flex;
   align-items: center;
@@ -820,13 +880,26 @@ button.th-pill:hover {
 }
 
 .th-nav-link:hover {
-  color: var(--th-navy);
+  color: var(--th-ink);
   background: var(--th-blue-tint);
 }
 
 .th-nav-link[aria-current='page'] {
   color: var(--th-blue-text);
   background: var(--th-blue-tint);
+}
+
+.th-nav-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--th-space-2);
+  flex: none;
+}
+
+@media (max-width: 767.98px) {
+  .th-nav-actions {
+    margin-left: auto;
+  }
 }
 
 @media (min-width: 768px) {
@@ -927,7 +1000,7 @@ button.th-avatar:focus-visible {
   margin: 0;
   font-weight: 700;
   font-size: var(--th-text-body);
-  color: var(--th-navy);
+  color: var(--th-ink);
 }
 
 .th-account-email {
@@ -952,7 +1025,7 @@ button.th-avatar:focus-visible {
 /* ---------- Verification Banner ---------- */
 .th-banner {
   background: var(--th-blue-tint);
-  color: var(--th-navy);
+  color: var(--th-ink);
   border-bottom: 1px solid var(--th-blue-border);
   font-size: var(--th-text-caption);
 }
@@ -1082,7 +1155,7 @@ button.th-avatar:focus-visible {
 }
 
 .th-auth-tab:hover {
-  color: var(--th-navy);
+  color: var(--th-ink);
 }
 
 .th-auth-tab[aria-current='page'] {
@@ -1137,7 +1210,7 @@ code {
   border-radius: var(--th-radius-sm);
   background:
     repeating-linear-gradient(-45deg, transparent 0 6px, var(--th-navy-faint) 6px 7px),
-    var(--th-cream);
+    var(--th-bg);
   border: 1px solid var(--th-border);
   overflow: hidden;
 }
@@ -1177,7 +1250,7 @@ code {
 .th-seg-label {
   font-size: 0.7rem;
   font-weight: 700;
-  color: var(--th-navy);
+  color: var(--th-ink);
   white-space: nowrap;
   padding: 0 0.3rem;
 }
@@ -1224,7 +1297,7 @@ code {
 }
 
 .modal-backdrop {
-  --bs-backdrop-bg: var(--th-navy);
+  --bs-backdrop-bg: var(--th-backdrop-bg);
   --bs-backdrop-opacity: 0.45;
 }
 
@@ -1375,7 +1448,7 @@ code {
 .th-subject-name {
   font-weight: 700;
   font-size: 0.875rem;
-  color: var(--th-navy);
+  color: var(--th-ink);
 }
 
 .th-subject-rate {
@@ -1416,7 +1489,7 @@ code {
 .th-subject-brief {
   margin-top: var(--th-space-2);
   padding: var(--th-space-2) var(--th-space-3);
-  background: var(--th-cream);
+  background: var(--th-bg);
   border: 1px solid var(--th-border);
   border-radius: var(--th-radius-md);
 }
@@ -1443,7 +1516,7 @@ code {
   gap: var(--th-space-2) var(--th-space-3);
   align-items: center;
   padding: 0.75rem 0.95rem;
-  background: var(--th-cream);
+  background: var(--th-bg);
   border: 1px solid var(--th-border-strong);
   border-radius: var(--th-radius-md);
   transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
@@ -1463,7 +1536,7 @@ code {
 .th-window-when strong {
   font-family: var(--th-font-display);
   font-size: 0.9rem;
-  color: var(--th-navy);
+  color: var(--th-ink);
 }
 
 .th-window-when {
@@ -1527,7 +1600,7 @@ code {
 
 .th-receipt {
   padding: 0.75rem 0.95rem;
-  background: var(--th-cream);
+  background: var(--th-bg);
   border: 1px solid var(--th-border);
   border-left: 3.5px solid var(--th-blue);
   border-radius: var(--th-radius-md);
@@ -1545,7 +1618,7 @@ code {
   font-family: var(--th-font-display);
   font-size: 1.35rem;
   font-weight: 800;
-  color: var(--th-navy);
+  color: var(--th-ink);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1568,7 +1641,7 @@ code {
   padding: 0.35rem 0.5rem;
   border: 0;
   background: var(--th-blue-tint);
-  color: var(--th-navy);
+  color: var(--th-ink);
   font-size: 0.78rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -1588,13 +1661,13 @@ code {
 .th-chunk:disabled {
   background:
     repeating-linear-gradient(45deg, var(--th-navy-hatch) 0 2px, transparent 2px 7px),
-    var(--th-cream);
+    var(--th-bg);
   color: var(--th-ink-muted);
   cursor: not-allowed;
 }
 
 .th-chunk:focus-visible {
-  outline: 2px solid var(--th-navy);
+  outline: 2px solid var(--th-ink);
   outline-offset: -3px;
   position: relative;
   z-index: 1;
@@ -1636,7 +1709,7 @@ code {
   align-items: center;
   gap: var(--th-space-3);
   padding: 0.25rem var(--th-space-2) 0.25rem var(--th-space-3);
-  background: var(--th-cream);
+  background: var(--th-bg);
   border: 1px solid var(--th-border);
   border-radius: var(--th-radius-sm);
   font-size: var(--th-text-caption);
@@ -1714,7 +1787,7 @@ code {
   font-family: var(--th-font-display);
   font-size: 1.2rem;
   font-weight: 800;
-  color: var(--th-navy);
+  color: var(--th-ink);
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
 }
@@ -1796,7 +1869,7 @@ code {
   align-items: center;
   gap: var(--th-space-1);
   padding: 0.12rem var(--th-space-1) 0.12rem 0.75rem;
-  background: var(--th-cream);
+  background: var(--th-bg);
   border: 1px solid var(--th-border-strong);
   border-radius: var(--th-radius-pill);
   font-size: var(--th-text-caption);
@@ -1830,7 +1903,7 @@ code {
   align-items: center;
   gap: var(--th-space-2) var(--th-space-3);
   padding: 0.35rem var(--th-space-3);
-  background: var(--th-cream);
+  background: var(--th-bg);
   border: 1px solid var(--th-border);
   border-radius: var(--th-radius-md);
   transition: border-color 140ms ease, background-color 140ms ease;
@@ -1877,7 +1950,7 @@ code {
 .th-rate-input .input-group-text {
   background: var(--th-surface);
   border-color: var(--th-border-strong);
-  color: var(--th-navy);
+  color: var(--th-ink);
   font-size: var(--th-text-caption);
   font-weight: 600;
 }
@@ -1908,7 +1981,7 @@ code {
 
 .th-pill-check:has(input:checked) {
   background: var(--th-blue-tint-strong);
-  color: var(--th-navy);
+  color: var(--th-ink);
   border-color: var(--th-blue);
 }
 
@@ -1952,7 +2025,7 @@ code {
   font-family: var(--th-font-display);
   font-size: 1.4rem;
   font-weight: 800;
-  color: var(--th-navy);
+  color: var(--th-ink);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2060,4 +2133,21 @@ code {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ---------- Dark Mode Component Adjustments (BRV-04 / F-19) ---------- */
+[data-theme='dark'] .th-modal .btn-close {
+  filter: invert(1) grayscale(100%) brightness(180%);
+}
+
+[data-theme='dark'] .th-avatar,
+[data-theme='dark'] .th-tutor-avatar {
+  background: var(--th-navy-hover);
+  border-color: var(--th-blue-border);
+}
+
+[data-theme='dark'] .btn-navy,
+[data-theme='dark'] .btn-dark {
+  --bs-btn-bg: var(--th-navy-hover);
+  --bs-btn-border-color: var(--th-blue-border);
 }

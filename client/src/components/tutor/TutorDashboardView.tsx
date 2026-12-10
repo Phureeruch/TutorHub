@@ -1,9 +1,9 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ApiError, listBookings, MAX_TOPICS_LENGTH, subjectsOfTutor } from '../../api/mockApi'
 import { useCurrentUser, useMockApp } from '../../context/appContext'
 import { useFieldError } from '../../hooks/useFieldError'
 import { useNow } from '../../hooks/useNow'
-import type { Availability, Booking, TeachingLevel, TutorProfile, User } from '../../types/types'
+import type { Availability, Booking, RatingSummary, TeachingLevel, TutorProfile, User } from '../../types/types'
 import { HOUR_MS } from '../../utils/bookingRules'
 import { CURRENCY_SYMBOL, formatDay, formatHours, formatMoney, formatRate, formatTimeRange, toDateInputValue } from '../../utils/format'
 import { LEVEL_LABEL, orderLevels, TEACHING_LEVELS } from '../../utils/levels'
@@ -16,6 +16,7 @@ import { EmptyStateArt } from '../ui/Illustrations'
 import { Modal } from '../ui/Modal'
 import { BookingStatusTags, PriceSnapshot } from '../ui/PriceSnapshot'
 import { TimeTrack } from '../ui/TimeTrack'
+import { TutorReviewsModal } from '../ui/TutorReviewsModal'
 import { buildAvailabilityRequest, groupScheduleByDay } from './tutorSchedule'
 
 export type TutorSection = 'availability' | 'profile' | 'appointments'
@@ -601,8 +602,34 @@ function ProfileForm({ tutor, profile }: { tutor: User; profile: TutorProfile })
 }
 
 function ProfileSection({ tutor }: { tutor: User }) {
-  const { db } = useMockApp()
+  const { db, getTutorReviews } = useMockApp()
   const profile = db.tutorProfiles.find((p) => p.userId === tutor.id)
+  const [ratingSummary, setRatingSummary] = useState<RatingSummary | null>(null)
+  const [reviewsOpen, setReviewsOpen] = useState(false)
+
+  useEffect(() => {
+    if (!tutor.isApproved) return
+    let active = true
+    void getTutorReviews(tutor.id)
+      .then((res) => {
+        if (!active) return
+        setRatingSummary({
+          averageRating: res.averageRating,
+          reviewCount: res.reviewCount,
+        })
+      })
+      .catch(() => {
+        if (!active) return
+        setRatingSummary({ averageRating: null, reviewCount: 0 })
+      })
+    return () => {
+      active = false
+    }
+  }, [tutor.id, tutor.isApproved, getTutorReviews])
+
+  const reviewCount = ratingSummary?.reviewCount ?? 0
+  const avg = ratingSummary?.averageRating ?? null
+
   return (
     <>
       <header className="th-page-header">
@@ -611,6 +638,28 @@ function ProfileSection({ tutor }: { tutor: User }) {
         </h1>
         <p>What students see when they choose a tutor.</p>
       </header>
+      <div className="th-panel mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div>
+          <span className="small text-muted-ink d-block">Student ratings</span>
+          {reviewCount > 0 && avg !== null ? (
+            <strong>
+              ★ {avg.toFixed(1)} ({reviewCount} {reviewCount === 1 ? 'review' : 'reviews'})
+            </strong>
+          ) : (
+            <span className="text-muted-ink">No reviews yet</span>
+          )}
+        </div>
+        {reviewCount > 0 && (
+          <button
+            type="button"
+            className="btn btn-outline-ink btn-sm"
+            aria-label={`View reviews for ${tutor.name}`}
+            onClick={() => setReviewsOpen(true)}
+          >
+            View reviews
+          </button>
+        )}
+      </div>
       {profile ? (
         // A demo reset recreates the profile with a new createdAt; remount then so the
         // form shows seed values. Saving only bumps updatedAt, which must keep the form
@@ -618,6 +667,13 @@ function ProfileSection({ tutor }: { tutor: User }) {
         <ProfileForm key={`${profile.id}-${profile.createdAt}`} tutor={tutor} profile={profile} />
       ) : (
         <div className="th-empty">No tutor profile exists for this account. Ask the school administrator to set one up.</div>
+      )}
+      {reviewsOpen && (
+        <TutorReviewsModal
+          tutorId={tutor.id}
+          tutorName={tutor.name}
+          onClose={() => setReviewsOpen(false)}
+        />
       )}
     </>
   )
@@ -678,10 +734,20 @@ function AppointmentsSection({ tutor }: { tutor: User }) {
                     </p>
                   )}
                   {b.status === 'COMPLETED' && b.lessonSummary && (
-                    <div className="mt-2 p-2 rounded border small bg-white">
+                    <div className="mt-2 p-2 th-subcard small">
                       <strong className="d-block mb-1">Lesson notes &amp; homework:</strong>
                       <p className="mb-0 text-muted-ink" style={{ whiteSpace: 'pre-wrap' }}>
                         {b.lessonSummary}
+                      </p>
+                    </div>
+                  )}
+                  {b.status === 'COMPLETED' && b.review && (
+                    <div className="mt-2 p-2 th-subcard small">
+                      <strong className="d-block mb-1">
+                        Student review: {'★'.repeat(b.review.rating)}{'☆'.repeat(5 - b.review.rating)} ({b.review.rating}/5)
+                      </strong>
+                      <p className="mb-0 text-muted-ink" style={{ whiteSpace: 'pre-wrap' }}>
+                        {b.review.comment}
                       </p>
                     </div>
                   )}

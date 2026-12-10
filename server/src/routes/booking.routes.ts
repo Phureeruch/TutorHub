@@ -31,6 +31,17 @@ export const bookingInclude = {
     select: { id: true, fileName: true, mimeType: true, sizeBytes: true },
     orderBy: { id: 'asc' as const },
   },
+  review: {
+    select: {
+      id: true,
+      bookingId: true,
+      studentId: true,
+      rating: true,
+      comment: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  },
 } satisfies Prisma.BookingInclude;
 
 export type BookingWithRelations = Prisma.BookingGetPayload<{
@@ -79,6 +90,7 @@ export function toBookingDto(booking: BookingWithRelations) {
       type: file.mimeType,
     })),
     lessonSummary: booking.lessonSummary,
+    review: booking.review ?? null,
     status: booking.status,
     paymentStatus: booking.paymentStatus,
     cancelledBy: booking.cancelledBy,

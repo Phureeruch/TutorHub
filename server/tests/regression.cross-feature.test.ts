@@ -9,6 +9,13 @@ import { assertCanCompleteBooking, LessonCompletionError, validateLessonSummary 
 import { calculateBookingPrice } from '../src/utils/price-calculation.js';
 import { calculateStudentRefund, calculateTutorRefund } from '../src/utils/refund-calculation.js';
 import { validateBookingTime } from '../src/utils/time.validation.js';
+import {
+  assertCanCreateReview,
+  assertCanEditReview,
+  validateReviewInput,
+} from '../src/utils/review-validation.js';
+import { computeRatingSummary } from '../src/utils/tutor-ratings.js';
+import { buildCompletedDemoSeedPlan } from '../src/utils/demo-seed-plan.js';
 
 describe('Cross-Feature Regression Suite (Deliverable 2 Release Candidate — v2.1.0-d2-rc)', () => {
   describe('Journey 1: Sprint 1 Continuity & Conflict Prevention (Part A, FR-01–FR-10, BR-01–BR-09)', () => {
@@ -253,6 +260,81 @@ describe('Cross-Feature Regression Suite (Deliverable 2 Release Candidate — v2
         (err: any) => err.statusCode === 409,
         'COMPLETED booking must permanently reject cancellation with 409 Conflict',
       );
+    });
+  });
+
+  describe('Journey 4: Sprint 3 Full Lifecycle Audit, Rating Recalculation & Demo Seed Plan (F-16 -> F-17 -> F-18 -> F-19, BR-15)', () => {
+    it('audits review lifecycle, aggregate rating recalculation, and compliant demo seed schedule', () => {
+      // 1. Validate review submission and edit flow (F-17, BR-14)
+      const booking = { studentId: 20, status: 'COMPLETED', review: null as { id: number } | null };
+      assert.doesNotThrow(() => assertCanCreateReview(booking, 20, 'STUDENT'));
+      const validReview = validateReviewInput({ rating: 4, comment: 'Helpful session' });
+      assert.equal(validReview.valid, true);
+
+      // Simulate review edit and aggregate rating recalculation (F-18, AC-18.3)
+      assert.doesNotThrow(() => assertCanEditReview({ studentId: 20 }, 20, 'STUDENT'));
+      assert.deepEqual(computeRatingSummary([5, 4]), { averageRating: 4.5, reviewCount: 2 });
+      assert.deepEqual(computeRatingSummary([5, 5]), { averageRating: 5, reviewCount: 2 });
+
+      // 2. Verify retained revenue across completed, 50% student cancel, and 100% tutor cancel (BR-15)
+      const retained = calculateRetainedRevenue([
+        { totalPrice: 400, status: 'COMPLETED', refundAmount: null },
+        { totalPrice: 760, status: 'CANCELLED', refundAmount: 380 },
+        { totalPrice: 400, status: 'CANCELLED', refundAmount: 400 },
+      ]);
+      assert.equal(retained, 780);
+
+      // 3. Verify F-19 demo seed plan satisfies CHG-03 lead-time, 8h Bangkok daily capacity, and COMPLETED + Review rules
+      const now = new Date('2026-12-10T10:00:00.000Z');
+      const plan = buildCompletedDemoSeedPlan(now);
+
+      assert.ok(plan.availabilities.length >= 6);
+      assert.ok(plan.confirmedBookings.length >= 2);
+      assert.equal(plan.completedBooking.status, 'COMPLETED');
+      assert.equal(validateLessonSummary(plan.completedBooking.lessonSummary).valid, true);
+      assert.equal(
+        validateReviewInput({
+          rating: plan.sampleReview.rating,
+          comment: plan.sampleReview.comment,
+        }).valid,
+        true,
+      );
+
+      // Bundle discount applied to 2h Calculus I booking (2 * 300 * 0.95 = 570)
+      const twoHourDemo = plan.confirmedBookings.find((b) => b.durationHours === 2);
+      assert.ok(twoHourDemo);
+      assert.equal(twoHourDemo.totalPrice, 570);
+
+      // Every future availability is >= 2h ahead, :00/:30 aligned, non-overlapping with CONFIRMED bookings, and <= 8h/Bangkok day
+      const dailyHours = new Map<string, number>();
+      const bkkDayKey = (d: Date) =>
+        new Date(d.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+      for (const slot of plan.availabilities) {
+        assert.ok(slot.startTime.getTime() - now.getTime() >= 2 * 60 * 60 * 1000);
+        assert.ok([0, 30].includes(slot.startTime.getMinutes()));
+        const hours = (slot.endTime.getTime() - slot.startTime.getTime()) / (60 * 60 * 1000);
+        assert.ok(hours >= 1 && Number.isInteger(hours));
+
+        for (const confirmed of plan.confirmedBookings.filter((b) => b.tutorEmail === slot.email)) {
+          const overlaps =
+            slot.startTime.getTime() < confirmed.endTime.getTime() &&
+            confirmed.startTime.getTime() < slot.endTime.getTime();
+          assert.equal(overlaps, false);
+        }
+
+        const key = `${slot.email}:${bkkDayKey(slot.startTime)}`;
+        dailyHours.set(key, (dailyHours.get(key) ?? 0) + hours);
+      }
+
+      for (const b of plan.confirmedBookings) {
+        const key = `${b.tutorEmail}:${bkkDayKey(b.startTime)}`;
+        dailyHours.set(key, (dailyHours.get(key) ?? 0) + b.durationHours);
+      }
+
+      for (const totalDayHours of dailyHours.values()) {
+        assert.ok(totalDayHours <= 8, `Expected <= 8h daily tutor capacity, got ${totalDayHours}`);
+      }
     });
   });
 });

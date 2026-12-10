@@ -10,6 +10,7 @@ import { currentRateOf, subjectNameOf, userNameOf } from '../../utils/lookups'
 import { CancelBookingModal } from './CancelBookingModal'
 import { Modal } from './Modal'
 import { BookingStatusTags } from './PriceSnapshot'
+import { ReviewModal } from './ReviewModal'
 
 // BR-09: compare the live rate with the frozen one instead of repeating the price.
 function rateNow(current: number | null, snapshot: number): string {
@@ -35,6 +36,7 @@ export function BookingDetailModal({ bookingId, onClose, onCancelled }: BookingD
   const [apiError, setApiError] = useState<string | null>(null)
   const [downloadError, setDownloadError] = useState<string | null>(null)
   const [confirmingCancel, setConfirmingCancel] = useState(false)
+  const [editingReview, setEditingReview] = useState(false)
 
   useEffect(() => {
     if (mode !== 'api') return
@@ -110,6 +112,20 @@ export function BookingDetailModal({ bookingId, onClose, onCancelled }: BookingD
     )
   }
 
+  if (editingReview) {
+    return (
+      <ReviewModal
+        booking={booking}
+        existingReview={booking.review}
+        onClose={() => setEditingReview(false)}
+        onSaved={(saved) => {
+          setApiBooking((prev) => (prev ? { ...prev, review: saved } : prev))
+          setEditingReview(false)
+        }}
+      />
+    )
+  }
+
   return (
     <Modal
       title={`Booking #${booking.id}`}
@@ -123,6 +139,15 @@ export function BookingDetailModal({ bookingId, onClose, onCancelled }: BookingD
               onClick={() => setConfirmingCancel(true)}
             >
               {user.role === 'TUTOR' ? 'Cancel appointment' : 'Cancel booking'}
+            </button>
+          )}
+          {user.role === 'STUDENT' && booking.studentId === user.id && booking.status === 'COMPLETED' && (
+            <button
+              type="button"
+              className="btn btn-outline-ink me-auto"
+              onClick={() => setEditingReview(true)}
+            >
+              {booking.review ? 'Edit review' : 'Write a review'}
             </button>
           )}
           <button type="button" className="btn btn-outline-ink" onClick={onClose}>
@@ -176,6 +201,18 @@ export function BookingDetailModal({ bookingId, onClose, onCancelled }: BookingD
           <>
             <dt>Lesson notes &amp; homework</dt>
             <dd style={{ whiteSpace: 'pre-wrap' }}>{booking.lessonSummary}</dd>
+          </>
+        )}
+        {booking.status === 'COMPLETED' && booking.review && (
+          <>
+            <dt>Student review</dt>
+            <dd>
+              <div>
+                {'★'.repeat(booking.review.rating)}
+                {'☆'.repeat(5 - booking.review.rating)} ({booking.review.rating}/5)
+              </div>
+              <div style={{ whiteSpace: 'pre-wrap' }}>{booking.review.comment}</div>
+            </dd>
           </>
         )}
         <dt>Student notes</dt>

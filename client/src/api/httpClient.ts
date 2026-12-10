@@ -299,6 +299,24 @@ export const httpClient = {
     return res.booking
   },
 
+  async createReview(bookingId: number, rating: number, comment: string): Promise<import('../types/types').Review> {
+    return request<import('../types/types').Review>('/api/reviews', {
+      method: 'POST',
+      body: JSON.stringify({ bookingId, rating, comment }),
+    })
+  },
+
+  async updateReview(reviewId: number, rating: number, comment: string): Promise<import('../types/types').Review> {
+    return request<import('../types/types').Review>(`/api/reviews/${reviewId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ rating, comment }),
+    })
+  },
+
+  async getTutorReviews(tutorId: number): Promise<import('../types/types').TutorReviewsResponse> {
+    return request<import('../types/types').TutorReviewsResponse>(`/api/tutors/${tutorId}/reviews`)
+  },
+
   async getAdminSummary(): Promise<AdminSummary> {
     return request<AdminSummary>('/api/admin/summary')
   },
