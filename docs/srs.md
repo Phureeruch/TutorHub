@@ -4,7 +4,8 @@
 **Draft 2 – Revised Requirements (Post-Clarification)**  
 **Revision 2.1 (Sprint 1 review):** per-subject hourly prices, teaching levels and topics (FR-05), and optional lecture-file attachments on bookings (§4.1, FR-08, BR-08) moved into scope.  
 **Revision 2.2 (Lab 7 adaptive maintenance — `CHG-03`, Issue `#54`):** added 1-hour tutor availability publication notice and 8-hour daily teaching capacity limit (`FR-06`, `BR-04`), 2-hour advance student booking cutoff and 4-hour maximum single-booking duration cap (`FR-08`, `BR-05`), and 3-tier multi-hour bundle discount (`0%` for 1h, `5%` for 2h, `10%` for 3h–4h) on frozen booking `totalPrice` snapshots (`FR-10`, `BR-09`).  
-**Revision 2.3 (Deliverable 2 Release Candidate baseline reconciliation — Issue `#44`):** integrated and verified F-16 (Tutor Lesson Completion & Homework Notes) workflow on top of Sprint 2 baseline, specified 1..2,000 character length bounds, tutor ownership validation, and post-completion cancellation rejection (`FR-13`, `BR-14`).
+**Revision 2.3 (Deliverable 2 Release Candidate baseline reconciliation — Issue `#44`):** integrated and verified F-16 (Tutor Lesson Completion & Homework Notes) workflow on top of Sprint 2 baseline, specified 1..2,000 character length bounds, tutor ownership validation, and post-completion cancellation rejection (`FR-13`, `BR-14`).  
+**Revision 2.4 (Final Release baseline reconciliation — Issue `#65`, `main` `4fb8346`):** integrated and verified F-17 (`FR-14`: integer `1..5` star rating + `1..1,000` trimmed comment on `COMPLETED` bookings, single review per booking with in-place editing via `PUT /api/reviews/:id`), F-18 (`FR-15`: 1-decimal `averageRating` or `null` when 0 reviews + `reviewCount` on `GET /api/tutors/:id/reviews` and `GET /api/availability` with zero student email exposure), and F-19 (`BR-15` historical audit retention with zero hard-delete endpoints on `Booking`/`Review`, `COMPLETED` demo booking + sample review in `seed.ts`, and Light/Dark theme support).
 
 ## 1. Introduction
 
@@ -145,10 +146,10 @@ The assigned Tutor shall be able to mark a CONFIRMED lesson as completed and add
 ### 5.5 Reviews and Ratings
 
 **FR-14: Student Reviews**  
-Students shall be able to submit a rating and written review for a completed booking. Students shall be able to edit their existing review.
+Students shall be able to submit an integer rating (`1..5`) and written comment (`1..1,000` trimmed characters) for their own `COMPLETED` booking via `POST /api/reviews` (at most one review per booking). Students shall be able to edit their existing review in place via `PUT /api/reviews/:id`, refreshing `updatedAt`.
 
 **FR-15: Tutor Rating Display**  
-The system shall calculate and display the average rating of each Tutor based on submitted reviews.
+The system shall compute and display each approved Tutor's aggregate `averageRating` (rounded to 1 decimal place, or `null` when `0` reviews exist) and `reviewCount` on `GET /api/tutors/:id/reviews`, `GET /api/availability`, Tutor discovery cards, and Tutor profile views without exposing private student email addresses.
 
 ## 6. Business Rules
 
@@ -199,7 +200,7 @@ When a Student cancels a booking, the released time period is restored to availa
 Only the assigned Tutor may mark a CONFIRMED booking as COMPLETED while providing a non-empty lesson summary / homework note between 1 and 2,000 characters. Once marked COMPLETED, the booking is permanently non-cancellable by either Student or Tutor (subsequent cancellation attempts are rejected with 409 Conflict). Students may review only completed bookings. Each booking may have only one review, which the Student may edit.
 
 **BR-15: Historical Records**  
-The system shall retain relevant booking, payment, cancellation, and refund records for audit and reference purposes.
+The system shall retain relevant booking, payment, cancellation, refund, lesson completion (`lessonSummary`), and review records for audit and reference purposes, exposing no hard-delete endpoints on `Booking` or `Review` rows and preserving retained revenue (`SUM(totalPrice - COALESCE(refundAmount, 0))`).
 
 ## 7. Non-Functional Requirements
 
@@ -238,10 +239,11 @@ The system shall provide sample data for development and testing.
 
 | Name | Role | Account |
 |---|---|---|
-| Alice | Tutor | Seed account |
-| Bob | Tutor | Seed account |
-| Charlie | Student | Seed account |
-| Diana | Student | Seed account |
+| Alice | Tutor | Seed account (`isApproved: true`) |
+| Bob | Tutor | Seed account (`isApproved: true`) |
+| Evan Pending | Tutor | Seed account (`isApproved: false`, F-13 admin approval demo) |
+| Charlie | Student | Seed account (`isEmailVerified: true`) |
+| Diana | Student | Seed account (`isEmailVerified: false`, BR-02 verification demo) |
 | Admin User | Admin | Seed account |
 
 All sample accounts shall use development-only credentials. Passwords must be stored as hashes in the database.
