@@ -1,11 +1,13 @@
 # Requirements Traceability Matrix (RTM) — TutorHub
 
-**Version:** 3.0 (Final Integrated Sprints 1–3 Baseline on `main` — `4fb8346`)  
-**Date:** 2026-12-10  
+**Version:** 3.1 (Final Integrated Sprints 1–3 Baseline & Independent Partner UAT Sign-Off on `main` — `4fb8346` / `v1.0.0-final`)  
+**Date:** 2026-12-11  
 **Authors:** Korapin Manoprasertkoon (`67070503458`), Phureeruch Satithangkul (`67070503471`)  
 **Course:** CPE 334 — Final Project Delivery (Parts C & D)
 
 ---
+
+> **Baseline Commit Continuity Note:** Commit `4fb8346dba0bc1b13d8a87502148b1d2d5b60cca` (`4fb8346`) is the final functional code commit on `main`, verified by full CI (`118/118` server, `250/250` client) and Independent Partner UAT (`UAT-FINAL-01` on `2026-12-11` with `0` defects). Commits between `4fb8346` and tag `v1.0.0-final` (Issue `#65`) are documentation-only (`0` functional diff in `server/`, `client/`, `Dockerfile`, or `deploy/`).
 
 ## 1. Unified Requirements Traceability Matrix (FR, BR, NFR)
 
@@ -41,9 +43,9 @@
 | **BR-13** (Availability Restoration & Interval Merging) | Availability / Phureeruch | 2 | Student cancellation restores released slot and automatically merges with adjacent tutor availability intervals | `STS-12.1`, `STS-12.2` | `server/tests/interval-merge.test.ts` (`mergeAdjacentIntervals`), `server/tests/booking.integration.test.ts` | **Passed** (`4fb8346`) |
 | **BR-14** (Completion, Non-Cancellability & Reviews) | Completion & Reviews / Korapin & Phureeruch | 3 | Tutor marks `CONFIRMED` as `COMPLETED` with 1..2k summary; permanently locks cancellation; enables 1 editable review | `STS-16.1`–`16.6`, `STS-17.1`–`17.5` | `server/tests/lesson-completion.test.ts`, `server/tests/review.integration.test.ts`, `server/tests/regression.cross-feature.test.ts` | **Passed** (`4fb8346`) |
 | **BR-15** (Historical Records & Audit Retention) | Audit / Korapin & Phureeruch | 2, 3 | Preserve `COMPLETED`/`CANCELLED`, price snapshots, refunds (`DEF-08`), and reviews; zero hard-delete endpoints (`DELETE` → `404`) | `STS-15.3`, `STS-19.1` | `server/tests/admin-metrics.test.ts`, `server/tests/audit-lifecycle.integration.test.ts`, `server/tests/regression.cross-feature.test.ts` | **Passed** (`4fb8346`) |
-| **NFR-01** (Security — Authentication & RBAC) | Security / Korapin | 1–3 | Passwords hashed with bcrypt; JWT validation; strict role/ownership checks across all Sprint 1–3 endpoints | `STS-NFR-01` | `server/tests/api.integration.test.ts`, `server/tests/lesson-completion.test.ts`, `server/tests/review.integration.test.ts` | **Passed** (`4fb8346`) |
+| **NFR-01** (Security — Authentication & RBAC) | Security / Korapin | 1–3 | Passwords hashed with bcrypt; JWT validation; strict role/ownership checks across all Sprint 1–3 endpoints | `STS-NFR-01` | `server/tests/api.integration.test.ts`, `server/tests/lesson-completion.test.ts` (`STS-16.4` cross-tutor `403`), `server/tests/review.integration.test.ts`, plus live `UAT-FINAL-01` `EV-F05` (`7/8` live `401`/`403`/`409` checks on `4fb8346`) | **Passed** (`4fb8346`) |
 | **NFR-02** (Data Privacy & Isolation) | Security / Phureeruch | 1–3 | Role-scoped booking queries; `GET /api/tutors/:id/reviews` omits student emails & private notes | `STS-NFR-02` | `server/tests/api.integration.test.ts`, `server/tests/tutor-ratings.integration.test.ts`, `client/src/TutorRatings.test.tsx` | **Passed** (`4fb8346`) |
-| **NFR-03** (Data Persistence) | Database / Phureeruch & Korapin | 1–3 | PostgreSQL 15 + `BYTEA` attachments + Dark Mode pref; data survives container/Cloud Run restarts | `STS-NFR-03`, `STS-19.3` | `deploy/smoke_test.py` (`/api/health`, `/api/ready`, `/api/subjects`), live Cloud Run checks on `4fb8346` | **Passed** (`4fb8346`) |
+| **NFR-03** (Data Persistence) | Database / Phureeruch & Korapin | 1–3 | PostgreSQL 15 + `BYTEA` attachments + Dark Mode pref; data survives container/Cloud Run restarts | `STS-NFR-03`, `STS-19.3` | `deploy/smoke_test.py` (`/api/health`, `/api/ready`, `/api/subjects`), live Cloud Run `UAT-FINAL-01` `EV-F06` (PostgreSQL & Dark Mode reload persistence on `4fb8346`) | **Passed** (`4fb8346`) |
 | **NFR-04** (Data Integrity & Concurrency Atomicity) | Database / Phureeruch | 1 | `prisma.$transaction` (`Serializable`) + PostgreSQL GiST exclusion constraints prevent double bookings | `STS-NFR-04` | `server/tests/booking.integration.test.ts` ("only one concurrent booking can consume availability") | **Passed** (`4fb8346`) |
 | **NFR-05** (Automated Testing & CI/CD Pipeline) | DevOps / Korapin & Phureeruch | 2, 3 | GitHub Actions `test-and-docker` + `deploy.yml` runs deploy stubs, `118/118` server tests, ESLint, `250/250` client tests, Docker build, and Cloud Run deploy | `STS-NFR-05`, `STS-19.2` | `.github/workflows/ci-docker.yml`, `.github/workflows/deploy.yml`, `deploy/tests/*`, `server` (`118/118`) & `client` (`250/250`) suites | **Passed** (`4fb8346`) |
 
@@ -71,7 +73,13 @@
 | **F-16** | Tutor Lesson Completion & Homework Notes | 3 | Korapin & Phureeruch | PR `#57` / PR `#58` (`v2.1.0-d2-rc`) | **Passed** (`4fb8346`) |
 | **F-17** | Student Review Submission & In-Place Editing | 3 | Phureeruch | PR `#66` → PR `#69` (`4fb8346`) | **Passed** (`4fb8346`) |
 | **F-18** | Tutor Aggregate Rating Display & Profile Summary | 3 | Phureeruch & Korapin | PR `#67` + PR `#68` → PR `#69` (`4fb8346`) | **Passed** (`4fb8346`) |
-| **F-19** | Historical Audit, Dark Mode Hardening & Final Release | 3 | Korapin & Phureeruch | PR `#68` → PR `#69` (`4fb8346`); Wrap-Up Issue `#65` | **Automated Suites Passed** (`4fb8346`); **Partner UAT (`UAT-FINAL-01`) & `v1.0.0-final` Tag In Progress** |
+| **F-19** | Historical Audit, Dark Mode Hardening & Final Release | 3 | Korapin & Phureeruch | PR `#68` → PR `#69` (`4fb8346`); Wrap-Up Issue `#65` | **Passed** (`4fb8346` automated suites + Independent Partner UAT `UAT-FINAL-01` accepted `2026-12-11` with `0` defects; final docs wrap-up PR `#65` for `v1.0.0-final`) |
+
+### 2.1 Honest Verification & UAT Execution Scope Disclosures
+
+1. **Automated Test Suite Completeness (`0` skipped or weakened tests):** On functional baseline `4fb8346`, `npm --prefix server test` passed `118/118` tests (`23` suites, executed with `--test-concurrency=1` per `TD-03` to avoid cross-file PostgreSQL `SERIALIZABLE` `40001` contention on `/tutorhub_test`), `npm --prefix client test` passed `250/250` tests (`21` files), and `npm --prefix client run lint` + `build` exited `0`.
+2. **`UAT-F05` Cross-Tutor Check Execution Omission (`7/8` live HTTP checks passed):** During the live partner UAT on `2026-12-11`, `7/8` HTTP authorization/conflict checks (`401` unauthenticated `GET /api/bookings` & `POST /api/reviews`; `403` Student→Admin, Student→Complete `#10`, Student→Charlie `#1`, Tutor Alice→Review; `409` Student→Cancel `COMPLETED #10`) passed verbatim (`EV-F05`). The 8th manual sub-check (cross-tutor `Bob → Alice` `PATCH /api/bookings/10/complete`) was omitted because `bob@tutorhub.dev`'s password was excluded from the private credential handoff; cross-tutor `403` enforcement is verified in automated integration test `STS-16.4` (`server/tests/lesson-completion.test.ts`).
+3. **`UAT-F06` Optional Lecture Attachment Fixture Omitted:** The optional `BYTEA` lecture-file upload check in `UAT-F06` was omitted during the final UAT session; PostgreSQL `BYTEA` attachment durability is covered by Lab 6 Cloud Run UAT (`UAT-03`) and `server/tests/api.integration.test.ts`.
 
 ---
 
@@ -83,3 +91,4 @@
 | 2.0 | 2026-11-23 | Korapin, Phureeruch | Sprint 2 baseline update covering `F-09`–`F-15`, `BR-10`–`BR-13`, 3-tier cancellation and CI/CD. |
 | 2.1 | 2026-11-26 | Korapin, Phureeruch | Unified complete single-matrix RTM for Deliverable 2 Release Candidate (`v2.1.0-d2-rc`); mapped `F-16` lesson completion as Tested; marked remaining Sprint 3 items (`F-17`–`F-19`) as Planned with explicit gap schedule. |
 | 3.0 | 2026-12-10 | Korapin, Phureeruch | Reconciled final integrated Sprints 1–3 RTM on `main` (`4fb8346`): updated `F-17`, `F-18`, and `F-19` (`FR-14`, `FR-15`, `BR-14`, `BR-15`, `NFR-01`–`NFR-05`) with actual executed tests (`118/118` server, `250/250` client) and complete `F-01`–`F-19` feature inventory; flagged `UAT-FINAL-01` sign-off in progress prior to `v1.0.0-final`. |
+| 3.1 | 2026-12-11 | Korapin, Phureeruch | Recorded completed Independent Partner UAT (`UAT-FINAL-01`, `0` defects, `Accepted with documented minor limitations` on `4fb8346`), added functional code baseline continuity note (`4fb8346` → `v1.0.0-final`), and added Section 2.1 honest verification & UAT execution scope disclosures. |

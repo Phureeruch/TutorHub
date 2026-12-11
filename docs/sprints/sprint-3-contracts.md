@@ -1,10 +1,10 @@
 # TutorHub — Sprint 3 Feature Contracts, Acceptance Criteria, Test Specifications & Remaining-Work Plan
 
-**Version:** 1.2 (Final Release Baseline Reconciliation on `main` `4fb8346`)  
-**Date:** 2026-12-10  
+**Version:** 1.3 (Final Release Baseline Reconciliation & Partner UAT Sign-Off on `main` `4fb8346`)  
+**Date:** 2026-12-11  
 **Authors:** Korapin Manoprasertkoon (`67070503458`), Phureeruch Satithangkul (`67070503471`)  
 **Course:** CPE 334 — Final Project Delivery (`Issue #65`, Target Submission: 13 December 2026)  
-**Current Status:** All Sprint 3 feature code (`F-16`–`F-19`) is integrated on `main` (`4fb8346`, PR `#69`) and deployed on Cloud Run; final independent UAT, demo video, and `v1.0.0-final` tag remain in progress.
+**Current Status:** All Sprint 3 feature code (`F-16`–`F-19`) is integrated on `main` (`4fb8346`, PR `#69`), deployed on Cloud Run, and signed off by Independent Partner UAT (`UAT-FINAL-01` on `2026-12-11`, `0` defects, `Accepted with documented minor limitations`); only final docs PR `#65` merge → `v1.0.0-final` tag, `STS-19.3` tag smoke check, joint demo video, and Final Delivery PDF submission remain.
 
 ---
 
@@ -231,7 +231,7 @@ Computes each approved Tutor's aggregate rating (`averageRating`, rounded to 1 d
 
 - **Linked Requirements:** `BR-15`, `NFR-03`, `NFR-04`, `NFR-05`
 - **Owner:** Korapin & Phureeruch (Issue `#64`, PR `#68` / `#69`; Final Wrap-Up Issue `#65`)
-- **Current Status:** `Tested` *(Audit lifecycle `STS-19.1`, demo seed refresh, Dark Mode `[data-theme='dark']`, and full CI `STS-19.2` verified on `main` `4fb8346`; final partner UAT, `v1.0.0-final` tag, demo video, and PDF submission in progress under Issue `#65`)*
+- **Current Status:** `Tested` *(Audit lifecycle `STS-19.1`, demo seed refresh, Dark Mode `[data-theme='dark']`, full CI `STS-19.2`, and Independent Partner UAT `UAT-FINAL-01` verified on `main` `4fb8346` with `0` defects (`Accepted with documented minor limitations` on `2026-12-11` by Panyakorn Lohaviboonsap & Ivan Luwongsupakit); final docs PR `#65` merge → `v1.0.0-final` tag, `STS-19.3` tag smoke check, joint demo video, and Final Delivery PDF submission remain under Issue `#65`)*
 
 ### 1. Feature SDS & Workflow
 Verifies end-to-end auditability of all booking, payment, cancellation, refund, completion, and review records (`BR-15`), executes full Sprint 1–3 automated regression and concurrency stress checks (`NFR-04`, `NFR-05`), applies Sprint 3 UI polish (including optional Dark Mode `[data-theme="dark"]` tokens deferred from Issue #2), resolves any remaining UAT findings, and prepares the final `v1.0.0-final` release, demonstration video, and final report.
@@ -264,13 +264,13 @@ Verifies end-to-end auditability of all booking, payment, cancellation, refund, 
 
 > **Exam-Period Strategy:** Per `docs/sprints/plan.md §7`, core Sprint 2 workflows (`F-09`–`F-15`) and Sprint 3 `F-16` are completed **before 29 November 2026** (Deliverable 2). During **1–11 December (Final Examinations)**, work is kept strictly bounded to small vertical increments (`F-17`, `F-18`) during non-exam gaps, leaving **12–13 December** exclusively for final integration, regression hardening (`F-19`), UAT re-tests, demo video recording, and final report packaging.
 
-| Feature or Defect | Current Status (as of 2026-12-10) | Remaining Action | Owner and Target |
+| Feature or Defect | Current Status (as of 2026-12-11) | Remaining Action | Owner and Target |
 |---|---|---|---|
-| **F-16** (Lesson Completion & Notes) | `Accepted` — Merged via PR `#57`/`#58` into `v2.1.0-d2-rc` and `main` (`4fb8346`) | Covered by final regression & UAT (`UAT-F04`) | Korapin; **Done** |
-| **F-17** (Student Reviews & Editing) | `Accepted` — RED `a9a3848` → GREEN `bc2779d`, PR `#66` → PR `#69` (`4fb8346`) | Covered by final UAT (`UAT-F04`, `UAT-F05`) | Phureeruch; **Done** |
-| **F-18** (Tutor Aggregate Ratings) | `Accepted` — RED `78397e5` → GREEN `2d5857a`, PR `#67` + Tutor Profile UI in PR `#68` (`4fb8346`) | Covered by final UAT (`UAT-F04`) | Phureeruch & Korapin; **Done** |
-| **F-19** (Audit, Hardening, Dark Mode & Final Release) | `Tested` on `4fb8346` (`STS-19.1`, `STS-19.2`, Dark Mode, demo seed refresh via PR `#68`) | Complete partner UAT (`UAT-FINAL-01`), merge docs PR `#65` → `main`, tag `v1.0.0-final`, record demo video, submit PDF | Korapin & Phureeruch; **10–13 Dec 2026** |
-| **CHG-02 / DEF-05–DEF-08 / CHG-03** | `Resolved` — Merged on `main` (`d5c0379` / `bec0fc9`) | Included in final regression & RTM | Korapin & Phureeruch; **Done** |
+| **F-16** (Lesson Completion & Notes) | `Accepted` — Merged via PR `#57`/`#58` into `v2.1.0-d2-rc` and `main` (`4fb8346`) | Verified in regression & `UAT-FINAL-01` (`UAT-F04`) | Korapin; **Done** |
+| **F-17** (Student Reviews & Editing) | `Accepted` — RED `a9a3848` → GREEN `bc2779d`, PR `#66` → PR `#69` (`4fb8346`) | Verified in regression & `UAT-FINAL-01` (`UAT-F04`, `UAT-F05`) | Phureeruch; **Done** |
+| **F-18** (Tutor Aggregate Ratings) | `Accepted` — RED `78397e5` → GREEN `2d5857a`, PR `#67` + Tutor Profile UI in PR `#68` (`4fb8346`) | Verified in regression & `UAT-FINAL-01` (`UAT-F04`) | Phureeruch & Korapin; **Done** |
+| **F-19** (Audit, Hardening, Dark Mode & Final Release) | `Tested` on `4fb8346` (`STS-19.1`, `STS-19.2`, Dark Mode, demo seed refresh, & `UAT-FINAL-01` `0` defects) | Merge docs PR `#65` → `main`, tag `v1.0.0-final`, run `STS-19.3` tag smoke check, record demo video, submit PDF | Korapin & Phureeruch; **11–13 Dec 2026** |
+| **CHG-02 / DEF-05–DEF-09 / CHG-03 / CHG-04** | `Resolved` — Merged on `main` (`d5c0379` / `bec0fc9` / `4fb8346`) | Included in final regression & RTM | Korapin & Phureeruch; **Done** |
 
 ---
 
@@ -281,3 +281,4 @@ Verifies end-to-end auditability of all booking, payment, cancellation, refund, 
 | 1.0 | 2026-11-23 | Korapin, Phureeruch | Initial pre-implementation Sprint 3 contracts (`F-16`–`F-19`) and bounded remaining-work plan around Dec 1–11 final exams. |
 | 1.1 | 2026-11-26 | Korapin, Phureeruch | Update F-16 status to Tested: implementation, backend route/service, UI modal, and STS-16.1–STS-16.6 suites passing on `feat/lesson-completion`. |
 | 1.2 | 2026-12-10 | Korapin, Phureeruch | Reconciled `F-16`–`F-19` statuses with integrated `main` release `4fb8346` (PRs `#66`–`#69`) and updated remaining Issue `#65` Final Delivery tasks. |
+| 1.3 | 2026-12-11 | Korapin, Phureeruch | Recorded completed Independent Partner UAT sign-off (`UAT-FINAL-01`, `0` defects, `Accepted with documented minor limitations` on `4fb8346`) and narrowed remaining Issue `#65` work to PR merge, `v1.0.0-final` tag, `STS-19.3` smoke check, joint demo video, and Final Delivery PDF. |

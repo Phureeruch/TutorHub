@@ -48,16 +48,16 @@ Deliver the thinnest vertical slice proving authentication, student registration
 - **NFR-01 & NFR-02:** Backend role authorization and cross-user data isolation.
 
 ### Sprint 1 Exit Criteria
-- [ ] Student can register, complete mock email verification, and log in.
-- [ ] Tutor and Admin can log in with seeded/authorized accounts.
-- [ ] A Tutor can create a continuous availability period ($\ge 1\text{h}$) starting at `:00` or `:30`.
-- [ ] A Student can browse available tutors and select an availability period.
-- [ ] A Student can partially book a whole-hour duration (e.g., 1 hour within a 3-hour period) on valid 1-hour interval marks.
-- [ ] Mock payment succeeds, the price snapshot is frozen, and the booking is confirmed atomically.
-- [ ] A concurrent booking attempt for the same time is rejected with HTTP `409 Conflict` and rolls back atomically.
-- [ ] Student, Tutor, and Admin can view their respective authorized booking lists.
-- [ ] Automated tests verify BR-01, BR-02, BR-04, BR-05, BR-06, BR-07, BR-08, BR-09, and NFR-01.
-- [ ] Code is merged to `main` via reviewed PRs on `sprint-1-staging`.
+- [x] Student can register, complete mock email verification, and log in.
+- [x] Tutor and Admin can log in with seeded/authorized accounts.
+- [x] A Tutor can create a continuous availability period ($\ge 1\text{h}$) starting at `:00` or `:30`.
+- [x] A Student can browse available tutors and select an availability period.
+- [x] A Student can partially book a whole-hour duration (e.g., 1 hour within a 3-hour period) on valid 1-hour interval marks.
+- [x] Mock payment succeeds, the price snapshot is frozen, and the booking is confirmed atomically.
+- [x] A concurrent booking attempt for the same time is rejected with HTTP `409 Conflict` and rolls back atomically.
+- [x] Student, Tutor, and Admin can view their respective authorized booking lists.
+- [x] Automated tests verify BR-01, BR-02, BR-04, BR-05, BR-06, BR-07, BR-08, BR-09, and NFR-01.
+- [x] Code is merged to `main` via reviewed PRs on `sprint-1-staging`.
 
 ---
 
@@ -119,7 +119,7 @@ Complete remaining product features (lesson completion and homework notes, edita
 | **F-16** | Tutor Lesson Completion & Homework Notes | FR-13, BR-14 | ✅ Implemented & Tested (PR `#57`, `v2.1.0-d2-rc`) |
 | **F-17** | Student Review Submission & In-Place Editing | FR-14, BR-14 | ✅ Implemented & Tested on `main` (`4fb8346`, PR `#66` / `#69`) |
 | **F-18** | Tutor Aggregate Rating Calculation & Profile Display | FR-15 | ✅ Implemented & Tested on `main` (`4fb8346`, PR `#67` / `#69`) |
-| **F-19** | Historical Records Audit, Regression Suite & Hardening | BR-15, NFR-04, NFR-05 | 🔄 Code/Audit/Dark Mode Tested on `main` (`4fb8346`, PR `#68` / `#69`); Partner UAT & `v1.0.0-final` Wrap-Up Pending |
+| **F-19** | Historical Records Audit, Regression Suite & Hardening | BR-15, NFR-04, NFR-05 | ✅ Code/Audit/Dark Mode & Partner UAT Passed (`4fb8346`, `0` defects); Final Docs PR `#65` & `v1.0.0-final` Tag Ready |
 
 ### New Business Rules in Sprint 3
 - **BR-14:** Only completed lessons can be reviewed. Exactly one review per booking, which the student can edit.
@@ -131,10 +131,10 @@ Complete remaining product features (lesson completion and homework notes, edita
 - [x] Students can edit their existing reviews in place (PR `#66` / `#69`).
 - [x] Tutor profiles and discovery cards calculate and display average rating and review counts (PR `#67` / `#68` / `#69`).
 - [x] Full regression and historical audit test suite passes across all Sprint 1–3 features (`118/118` server, `250/250` client).
-- [ ] Independent partner UAT executed and signed off on Cloud Run (`4fb8346`).
+- [x] Independent partner UAT executed and signed off on Cloud Run (`4fb8346`, 2026-12-11 — `0` defects, Accepted by Section 31 Team PDF).
 - [ ] Demonstration video is recorded with all team members presenting.
 - [ ] Final self-contained project documentation and report are compiled and submitted.
-- [ ] Docs wrap-up merged to `main` and tagged `v1.0.0-final`.
+- [ ] Final docs wrap-up PR (`#65`) merged to `main` and tagged `v1.0.0-final`.
 
 ---
 
@@ -160,7 +160,7 @@ Complete remaining product features (lesson completion and homework notes, edita
 | **F-16** | Lesson Completion & Homework Notes | | | ✅ | Implemented & Tested (`v2.1.0-d2-rc`, PR `#57`) |
 | **F-17** | Student Review Submission & Editing | | | ✅ | Implemented & Tested (`4fb8346`, PR `#66` / `#69`) |
 | **F-18** | Tutor Aggregate Rating Display | | | ✅ | Implemented & Tested (`4fb8346`, PR `#67` / `#69`) |
-| **F-19** | Historical Records Audit, Hardening & Final Release | | | ✅ | Code/Audit/UI Tested (`4fb8346`, PR `#68` / `#69`); UAT & `v1.0.0-final` Wrap-Up In Progress |
+| **F-19** | Historical Records Audit, Hardening & Final Release | | | ✅ | Code/Audit/UI & Partner UAT Passed (`4fb8346`, `0` defects); `v1.0.0-final` & Final Report Wrap-Up (`#65`) |
 
 ---
 

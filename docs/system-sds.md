@@ -454,7 +454,7 @@ sequenceDiagram
   - `lessonSummary` must be a non-empty trimmed string between 1 and 2,000 characters (`400 Bad Request` if missing, whitespace-only, or > 2,000 characters).
 * **Cross-Feature Guard:**
   - Sets `booking.status = COMPLETED` and persists `booking.lessonSummary`.
-  - Once completed, the booking is locked: subsequent `PATCH /api/bookings/:id/cancel` attempts by either Student or Tutor return `409 Conflict` ("Booking is not confirmed").
+  - Once completed, the booking is locked: subsequent `PATCH /api/bookings/:id/cancel` attempts by either Student or Tutor return `409 Conflict` (`"Only confirmed bookings can be cancelled."`).
 * **Response (200):** Updated booking object with `status = "COMPLETED"`, `lessonSummary`, and related models.
 * **Errors:** `400 Bad Request` (Invalid summary), `403 Forbidden` (Role or ownership violation), `404 Not Found` (Booking does not exist), `409 Conflict` (Status is not CONFIRMED).
 
