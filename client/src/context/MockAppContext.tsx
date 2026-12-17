@@ -366,12 +366,20 @@ export function MockAppProvider({
         const me = actor()
         return mutate((db) => api.verifyEmail(db, me.id, new Date()))
       },
-      resetPassword: async (email, newPassword) => {
+      requestPasswordReset: async (email) => {
         if (mode === 'api') {
-          await httpClient.resetPassword(email, newPassword)
+          const { message } = await httpClient.requestPasswordReset(email)
+          return message
+        }
+        const { message } = mutate((db) => api.requestPasswordReset(db, email, new Date()))
+        return message
+      },
+      resetPassword: async (token, newPassword) => {
+        if (mode === 'api') {
+          await httpClient.resetPassword(token, newPassword)
           return
         }
-        mutate((db) => api.resetPassword(db, email, newPassword))
+        mutate((db) => api.resetPassword(db, token, newPassword, new Date()))
       },
       switchDemoUser: (userId) => commit({ ...stateRef.current, currentUserId: userId }),
 

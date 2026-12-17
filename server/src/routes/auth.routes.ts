@@ -5,6 +5,7 @@ import {
   getCurrentUser,
   login,
   registerStudent,
+  requestPasswordReset,
   resetPassword,
   verifyEmail,
 } from '../services/auth.service.js';
@@ -23,10 +24,16 @@ const loginSchema = z.object({
   password: z.string().min(1),
 });
 
-const resetPasswordSchema = z.object({
+const forgotPasswordSchema = z.object({
   email: z.string(),
-  newPassword: z.string(),
 });
+
+const resetPasswordSchema = z
+  .object({
+    token: z.string().trim().min(1),
+    newPassword: z.string(),
+  })
+  .strict();
 
 function getUserId(res: Response): number | null {
   const user = res.locals.user as { id?: unknown } | undefined;
@@ -94,6 +101,23 @@ router.post('/verify-email', authenticate, async (_req: Request, res: Response) 
     res.status(200).json(result);
   } catch (error) {
     handleError(res, error, 'Unable to verify email.');
+  }
+});
+
+// POST /api/auth/forgot-password
+router.post('/forgot-password', async (req: Request, res: Response) => {
+  const parsed = forgotPasswordSchema.safeParse(req.body);
+
+  if (!parsed.success) {
+    res.status(400).json({ message: 'Enter a valid email address.' });
+    return;
+  }
+
+  try {
+    const result = await requestPasswordReset(parsed.data);
+    res.status(200).json(result);
+  } catch (error) {
+    handleError(res, error, 'Unable to process password reset request.');
   }
 });
 
