@@ -13,6 +13,7 @@ import {
   listTutorDirectory,
   login,
   registerStudent,
+  requestPasswordReset,
   resetPassword,
   updateAvailability,
   updateTutorProfile,
@@ -86,16 +87,32 @@ describe('verifyEmail (FR-04)', () => {
   })
 })
 
-describe('resetPassword (FR-04)', () => {
-  it('lets the user sign in with the new password', () => {
-    const { db } = resetPassword(fresh(), 'diana@tutorhub.dev', 'newpass99')
+describe('resetPassword (FR-04, verified token flow)', () => {
+  it('lets the user sign in with the new password using a valid token once', () => {
+    const requested = requestPasswordReset(fresh(), 'diana@tutorhub.dev', NOW)
+    expect(requested.data.token).toBeTruthy()
+    const { db } = resetPassword(requested.db, requested.data.token!, 'newpass99', NOW)
     expect(login(db, 'diana@tutorhub.dev', 'newpass99').id).toBe(DIANA)
+
+    // Replaying the same token is rejected
+    expect(() => resetPassword(db, requested.data.token!, 'another99', NOW)).toThrow(ApiError)
   })
 
-  it('does not reveal whether an email exists', () => {
+  it('rejects invalid and expired tokens', () => {
+    const requested = requestPasswordReset(fresh(), 'diana@tutorhub.dev', NOW)
+    expect(() => resetPassword(requested.db, 'not-a-valid-token', 'newpass99', NOW)).toThrow(ApiError)
+
+    const afterExpiry = new Date(NOW.getTime() + 16 * 60_000)
+    expect(() => resetPassword(requested.db, requested.data.token!, 'newpass99', afterExpiry)).toThrow(ApiError)
+  })
+
+  it('returns the same message for unknown emails without creating a token', () => {
     const before = fresh()
-    const { db } = resetPassword(before, 'nobody@tutorhub.dev', 'newpass99')
-    expect(db.credentials).toEqual(before.credentials)
+    const known = requestPasswordReset(before, 'diana@tutorhub.dev', NOW)
+    const unknown = requestPasswordReset(before, 'nobody@tutorhub.dev', NOW)
+    expect(unknown.data.message).toBe(known.data.message)
+    expect(unknown.data.token).toBeNull()
+    expect(unknown.db.credentials).toEqual(before.credentials)
   })
 })
 

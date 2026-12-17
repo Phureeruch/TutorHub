@@ -47,7 +47,8 @@ export interface MockAppValue {
   logout(): void
   registerStudent(req: RegisterRequest): Promise<User>
   verifyEmail(): Promise<User>
-  resetPassword(email: string, newPassword: string): Promise<void>
+  requestPasswordReset(email: string): Promise<string>
+  resetPassword(token: string, newPassword: string): Promise<void>
   switchDemoUser(userId: number): void
 
   updateTutorProfile(req: UpdateTutorProfileRequest): Promise<TutorProfile>
