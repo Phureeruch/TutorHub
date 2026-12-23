@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ApiError, MIN_PASSWORD_LENGTH } from '../../api/mockApi'
 import { useMockApp } from '../../context/appContext'
 import { useFieldError } from '../../hooks/useFieldError'
@@ -11,15 +11,29 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 const messageOf = (err: unknown) => (err instanceof ApiError ? err.message : 'Something went wrong. Try again.')
 
+function readResetTokenFromUrl(): string {
+  return new URLSearchParams(window.location.search).get('resetToken')?.trim() ?? ''
+}
+
 function SignInForm() {
   const { login } = useMockApp()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [notice, setNotice] = useState<string | null>(null)
-  const [resetOpen, setResetOpen] = useState(false)
+  const [resetToken, setResetToken] = useState(readResetTokenFromUrl)
+  const [resetOpen, setResetOpen] = useState(() => readResetTokenFromUrl().length > 0)
   const emailRef = useRef<HTMLInputElement>(null)
   const passwordRef = useRef<HTMLInputElement>(null)
   const { error, setError, fail, invalidProps, clearField } = useFieldError({ email: emailRef, password: passwordRef })
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (!params.has('resetToken')) return
+    params.delete('resetToken')
+    const nextSearch = params.toString()
+    const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`
+    window.history.replaceState(null, '', nextUrl)
+  }, [])
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -95,10 +109,14 @@ function SignInForm() {
       {resetOpen && (
         <ResetPasswordModal
           initialEmail={email}
-          onClose={() => setResetOpen(false)}
-          onReset={(resetEmail) => {
+          initialToken={resetToken}
+          onClose={() => {
             setResetOpen(false)
-            setEmail(resetEmail)
+            setResetToken('')
+          }}
+          onReset={() => {
+            setResetOpen(false)
+            setResetToken('')
             setPassword('')
             setError(null)
             setNotice('Password reset. Sign in with your new password.')

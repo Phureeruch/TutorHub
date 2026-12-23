@@ -1,10 +1,19 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
+import { getMailer } from '../lib/mailer.js';
 import { prisma } from '../lib/prisma.js';
+import {
+  generatePasswordResetToken,
+  getResetTokenTtlMinutes,
+  hashPasswordResetToken,
+} from '../utils/password-reset-token.js';
 
 const SALT_ROUNDS = 12;
 const TOKEN_EXPIRES_IN = '8h';
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const FORGOT_PASSWORD_GENERIC_MESSAGE =
+  'If an account with that email exists, a password reset link has been sent.';
+const INVALID_RESET_TOKEN_MESSAGE = 'Invalid or expired password reset token.';
 
 export class AuthError extends Error {
   constructor(
@@ -194,30 +203,125 @@ export async function verifyEmail(userId: number) {
   };
 }
 
-export async function resetPassword(input: {
-  email: string;
-  newPassword: string;
-}) {
+function getAppBaseUrl(): string {
+  const configured = process.env.APP_BASE_URL?.trim() || 'http://localhost:5173';
+  return configured.replace(/\/+$/, '');
+}
+
+export async function requestPasswordReset(input: { email: string }) {
   const email = normalizeEmail(input.email);
 
   if (!EMAIL_PATTERN.test(email)) {
     throw new AuthError('Enter a valid email address.', 400);
   }
 
+  const user = await prisma.user.findUnique({
+    where: { email },
+    select: { id: true, email: true },
+  });
+
+  if (user) {
+    const now = new Date();
+    const ttlMinutes = getResetTokenTtlMinutes();
+    const expiresAt = new Date(now.getTime() + ttlMinutes * 60_000);
+    const rawToken = generatePasswordResetToken();
+    const tokenHash = hashPasswordResetToken(rawToken);
+
+    const createdToken = await prisma.$transaction(async (tx) => {
+      await tx.passwordResetToken.updateMany({
+        where: { userId: user.id, usedAt: null },
+        data: { usedAt: now },
+      });
+
+      return tx.passwordResetToken.create({
+        data: {
+          userId: user.id,
+          tokenHash,
+          expiresAt,
+        },
+        select: { id: true },
+      });
+    });
+
+    const resetUrl = `${getAppBaseUrl()}/login?resetToken=${encodeURIComponent(rawToken)}`;
+
+    try {
+      await getMailer().sendPasswordResetEmail({
+        to: user.email,
+        resetUrl,
+        expiresInMinutes: ttlMinutes,
+      });
+    } catch {
+      await prisma.passwordResetToken.updateMany({
+        where: { id: createdToken.id, usedAt: null },
+        data: { usedAt: new Date() },
+      });
+      if (process.env.NODE_ENV !== 'test') {
+        console.error('Failed to deliver password reset email.');
+      }
+    }
+  }
+
+  return {
+    message: FORGOT_PASSWORD_GENERIC_MESSAGE,
+  };
+}
+
+export async function resetPassword(input: {
+  token: string;
+  newPassword: string;
+}) {
+  const rawToken = input.token.trim();
+
+  if (!rawToken) {
+    throw new AuthError(INVALID_RESET_TOKEN_MESSAGE, 400);
+  }
+
   if (input.newPassword.length < 8) {
     throw new AuthError('Password must be at least 8 characters.', 400);
   }
 
+  const tokenHash = hashPasswordResetToken(rawToken);
   const hashedPassword = await bcrypt.hash(input.newPassword, SALT_ROUNDS);
+  const now = new Date();
 
-  await prisma.user.updateMany({
-    where: { email },
-    data: { password: hashedPassword },
+  await prisma.$transaction(async (tx) => {
+    // Atomically claim the token so concurrent replay requests cannot both succeed.
+    const claimed = await tx.passwordResetToken.updateMany({
+      where: {
+        tokenHash,
+        usedAt: null,
+        expiresAt: { gt: now },
+      },
+      data: { usedAt: now },
+    });
+
+    if (claimed.count !== 1) {
+      throw new AuthError(INVALID_RESET_TOKEN_MESSAGE, 400);
+    }
+
+    const record = await tx.passwordResetToken.findUnique({
+      where: { tokenHash },
+      select: { userId: true },
+    });
+
+    if (!record) {
+      throw new AuthError(INVALID_RESET_TOKEN_MESSAGE, 400);
+    }
+
+    await tx.user.update({
+      where: { id: record.userId },
+      data: { password: hashedPassword },
+    });
+
+    await tx.passwordResetToken.updateMany({
+      where: { userId: record.userId, usedAt: null },
+      data: { usedAt: now },
+    });
   });
 
-  // Always return the same message, even if the email does not exist.
   return {
-    message: 'If the account exists, the password has been reset.',
+    message: 'Password has been reset successfully.',
   };
 }
 

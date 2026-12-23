@@ -155,14 +155,84 @@ export function verifyEmail(db: MockDb, userId: number, now: Date): Mutation<Use
   return { db: { ...db, users: db.users.map((u) => (u.id === userId ? user : u)) }, data: user }
 }
 
-/** Mock reset: succeeds silently for unknown emails so it cannot be used to probe accounts. */
-export function resetPassword(db: MockDb, email: string, newPassword: string): Mutation<null> {
+const FORGOT_PASSWORD_MESSAGE = 'If an account with that email exists, a password reset link has been sent.'
+const INVALID_RESET_TOKEN_MESSAGE = 'Invalid or expired password reset token.'
+const MOCK_RESET_TOKEN_TTL_MS = 15 * 60_000
+
+function createMockResetToken(): string {
+  const bytes = new Uint8Array(24)
+  globalThis.crypto.getRandomValues(bytes)
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+/** Mock reset request: returns the same message regardless of whether the email exists. */
+export function requestPasswordReset(
+  db: MockDb,
+  email: string,
+  now: Date = new Date(),
+): Mutation<{ message: string; token: string | null }> {
+  const normalized = normalizeEmail(email)
+  if (!EMAIL_PATTERN.test(normalized)) {
+    throw new ApiError(400, 'Enter a valid email address.')
+  }
+  const user = db.users.find((u) => u.email === normalized)
+  if (!user) {
+    return { db, data: { message: FORGOT_PASSWORD_MESSAGE, token: null } }
+  }
+  const nowIso = now.toISOString()
+  const existing = (db.passwordResetTokens ?? []).map((t) =>
+    t.userId === user.id && t.usedAt === null ? { ...t, usedAt: nowIso } : t,
+  )
+  const token = createMockResetToken()
+  const nextTokens = [
+    ...existing,
+    {
+      token,
+      userId: user.id,
+      expiresAt: new Date(now.getTime() + MOCK_RESET_TOKEN_TTL_MS).toISOString(),
+      usedAt: null,
+    },
+  ]
+  return {
+    db: { ...db, passwordResetTokens: nextTokens },
+    data: { message: FORGOT_PASSWORD_MESSAGE, token },
+  }
+}
+
+/** Mock reset confirmation: validates a single-use, unexpired reset token. */
+export function resetPassword(
+  db: MockDb,
+  token: string,
+  newPassword: string,
+  now: Date = new Date(),
+): Mutation<null> {
+  const trimmed = token.trim()
+  if (!trimmed) {
+    throw new ApiError(400, INVALID_RESET_TOKEN_MESSAGE)
+  }
   if (newPassword.length < MIN_PASSWORD_LENGTH) {
     throw new ApiError(400, `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`)
   }
-  const user = db.users.find((u) => u.email === normalizeEmail(email))
-  if (!user) return { db, data: null }
-  return { db: { ...db, credentials: { ...db.credentials, [user.id]: newPassword } }, data: null }
+  const tokens = db.passwordResetTokens ?? []
+  const nowMs = now.getTime()
+  const match = tokens.find(
+    (t) => t.token === trimmed && t.usedAt === null && Date.parse(t.expiresAt) > nowMs,
+  )
+  if (!match) {
+    throw new ApiError(400, INVALID_RESET_TOKEN_MESSAGE)
+  }
+  const nowIso = now.toISOString()
+  const nextTokens = tokens.map((t) =>
+    t.userId === match.userId && t.usedAt === null ? { ...t, usedAt: nowIso } : t,
+  )
+  return {
+    db: {
+      ...db,
+      credentials: { ...db.credentials, [match.userId]: newPassword },
+      passwordResetTokens: nextTokens,
+    },
+    data: null,
+  }
 }
 
 // ---------------------------------------------------------------------------

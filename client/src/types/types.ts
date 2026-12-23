@@ -210,11 +210,19 @@ export interface UpdateSubjectRequest {
   description?: string | null
 }
 
+export interface MockPasswordResetToken {
+  token: string
+  userId: number
+  expiresAt: string
+  usedAt: string | null
+}
+
 // Client-side mock database standing in for PostgreSQL during unit/UI tests.
 export interface MockDb {
   users: User[]
   // Dev-only plaintext credentials; the real backend stores bcrypt hashes (NFR-01).
   credentials: Record<number, string>
+  passwordResetTokens?: MockPasswordResetToken[]
   subjects: Subject[]
   tutorProfiles: TutorProfile[]
   tutorSubjects: TutorSubject[]
