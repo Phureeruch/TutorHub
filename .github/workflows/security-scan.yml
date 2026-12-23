@@ -1,0 +1,61 @@
+# Security Scanning Workflow (Issue #76)
+# Runs npm audit (dependency vulnerabilities) and CodeQL (static analysis for JS/TS)
+# on pull requests, pushes to main/sprint-4-staging, and weekly schedules.
+name: Security Scan
+
+on:
+  push:
+    branches: [main, sprint-4-staging]
+  pull_request:
+    branches: [main, sprint-4-staging]
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  npm-audit:
+    name: Dependency Audit (npm audit)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Audit server dependencies
+        working-directory: server
+        continue-on-error: true
+        run: npm audit --audit-level=moderate
+
+      - name: Audit client dependencies
+        working-directory: client
+        continue-on-error: true
+        run: npm audit --audit-level=moderate
+
+  codeql:
+    name: Static Analysis (CodeQL)
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+
+      - name: Autobuild
+        uses: github/codeql-action/autobuild@v3
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
