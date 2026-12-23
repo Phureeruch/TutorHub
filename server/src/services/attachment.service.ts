@@ -3,6 +3,7 @@ import { access, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { prisma } from '../lib/prisma.js';
 import type { AuthenticatedUser } from '../middleware/auth.js';
+import { validateAttachmentContent } from '../utils/file-signature.js';
 
 export const MAX_ATTACHMENTS = 5;
 export const MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024;
@@ -105,6 +106,16 @@ export async function createAttachmentUpload(
   input: AttachmentMetadataInput & { content?: Buffer },
 ) {
   const validated = validateSingleAttachment(input);
+  if (input.content) {
+    const contentCheck = validateAttachmentContent(
+      validated.fileName,
+      validated.mimeType,
+      input.content,
+    );
+    if (!contentCheck.valid) {
+      throw new AttachmentError(400, contentCheck.reason);
+    }
+  }
   const storageKey = randomUUID();
 
   const created = await prisma.bookingAttachment.create({

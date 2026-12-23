@@ -131,6 +131,7 @@ router.get('/:id', async (req: Request, res: Response) => {
     const { attachment, fileBuffer } = await getAttachmentForUser(user, attachmentId);
     if (fileBuffer) {
       res.setHeader('Content-Type', attachment.type);
+      res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader(
         'Content-Disposition',
         `attachment; filename="${safeHeaderFilename(attachment.name)}"`,
