@@ -103,7 +103,7 @@ model BookingAttachment {
 | Time zone | The school runs on **Asia/Bangkok (UTC+7, no DST)**. Use it for `?date=YYYY-MM-DD` (the local calendar day) and for anything said "per day". Because the offset is a whole number of hours, the BR-04 `:00`/`:30` minute check gives the same answer in UTC. |
 | IDs | Integers (`autoincrement`), as in the SDS. |
 | Errors | Status code + body `{ "message": "<sentence for the user>" }`. **The client shows `message` verbatim**, so write it for students and tutors, not developers. Optional `field` (e.g. `"subjects[1].hourlyPrice"`) lets the form focus the bad input. |
-| Status codes | `400` validation / rule broken · `401` not signed in or bad credentials · `403` wrong role or not the owner · `404` not found · `409` conflict (time taken, duplicate email) · `500` unexpected (generic message, log details). |
+| Status codes | `400` validation / rule broken · `401` not signed in or bad credentials · `403` wrong role or not the owner · `404` not found · `409` conflict (time taken, duplicate email) · `429` rate limit exceeded (`Retry-After` set) · `500` unexpected (generic message, log details). |
 | RBAC | Enforce role and ownership on the server for every route (BR-03, NFR-02). The client hides buttons, but that is not security. |
 
 Middleware order: `authenticate` (JWT → `req.user`) → `requireRole(...roles)` → `validate(zodSchema)` → handler. One error-handling middleware maps a thrown `ApiError(status, message)` to the response, the same shape the mock uses.
@@ -119,9 +119,12 @@ Each entry names the mock function that defines the behaviour and the test block
 | Endpoint | Request | Success | Errors | Mock / tests |
 |---|---|---|---|---|
 | `POST /api/auth/register` | `{ email, password, name }` | `201 { message, userId, token, user }`. Creates `STUDENT`, `isEmailVerified=false` (BR-01, BR-02). | `400` blank name / bad email / password < 8 chars · `409` email exists | `registerStudent` · `registerStudent (FR-02, BR-01, BR-02)` |
-| `POST /api/auth/login` | `{ email, password }` | `200 { token, user }`; `user` has no password. Email is matched trimmed and lower-cased. | `401 "Email or password is incorrect."` (same message for both cases) | `login` · `login (FR-01)` |
+| `POST /api/auth/login` | `{ email, password }` | `200 { token, user }`; `user` has no password. Email is matched trimmed and lower-cased. | `401 "Email or password is incorrect."` · `429` rate limited | `login` · `login (FR-01)` |
 | `POST /api/auth/verify-email` | `{}` (auth) | `200 { message, isEmailVerified: true, user }` | `401` | `verifyEmail` · `verifyEmail (FR-04)` |
-| `POST /api/auth/reset-password` | `{ email, newPassword }` | `200 { message }`, **also for unknown emails**, so the endpoint can't be used to find accounts. | `400` password < 8 | `resetPassword` · `resetPassword (FR-04)` |
+| `POST /api/auth/forgot-password` | `{ email }` | `200 { message }`, **also for unknown emails**, dispatching a hashed single-use reset token link. | `400` invalid email · `429` rate limited | `requestPasswordReset` · `Password reset flow (Issue #1)` |
+| `POST /api/auth/reset-password` | `{ token, newPassword }` | `200 { message }` after atomically consuming a valid unexpired reset token. | `400` invalid/expired/used token or password < 8 · `429` rate limited | `resetPassword` · `Password reset flow (Issue #1)` |
+
+See [docs/security/rate-limiting.md](security/rate-limiting.md) for the configured rate-limit thresholds, keying strategy, shared PostgreSQL store behavior, and deployment limitations.
 
 Add `GET /api/auth/me` → `200 { user }` so the client can restore a session from a stored token (the mock keeps `currentUserId` in storage).
 

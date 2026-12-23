@@ -5,6 +5,7 @@ import path from 'node:path';
 import express from 'express';
 import cors from 'cors';
 import { prisma } from './lib/prisma.js';
+import { resolveTrustProxySetting } from './middleware/rate-limit.js';
 import bookingRoutes from './routes/booking.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import availabilityRoutes from './routes/availability.routes.js';
@@ -15,6 +16,7 @@ import attachmentRoutes from './routes/attachment.routes.js';
 import reviewRoutes from './routes/review.routes.js';
 
 export const app = express();
+app.set('trust proxy', resolveTrustProxySetting());
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = '0.0.0.0';
 

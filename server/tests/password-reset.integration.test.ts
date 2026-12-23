@@ -76,6 +76,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   resetMailer();
+  await prisma.rateLimitBucket.deleteMany();
   if (userIds.length) {
     await prisma.passwordResetToken.deleteMany({
       where: { userId: { in: userIds } },
