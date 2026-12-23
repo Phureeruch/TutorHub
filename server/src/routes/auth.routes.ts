@@ -10,6 +10,11 @@ import {
   verifyEmail,
 } from '../services/auth.service.js';
 import { authenticate } from '../middleware/auth.js';
+import {
+  forgotPasswordRateLimiter,
+  loginRateLimiter,
+  resetPasswordRateLimiter,
+} from '../middleware/auth-rate-limit.js';
 
 const router = Router();
 
@@ -71,7 +76,7 @@ router.post('/register', async (req: Request, res: Response) => {
 });
 
 // POST /api/auth/login
-router.post('/login', async (req: Request, res: Response) => {
+router.post('/login', loginRateLimiter, async (req: Request, res: Response) => {
   const parsed = loginSchema.safeParse(req.body);
 
   if (!parsed.success) {
@@ -105,7 +110,7 @@ router.post('/verify-email', authenticate, async (_req: Request, res: Response) 
 });
 
 // POST /api/auth/forgot-password
-router.post('/forgot-password', async (req: Request, res: Response) => {
+router.post('/forgot-password', forgotPasswordRateLimiter, async (req: Request, res: Response) => {
   const parsed = forgotPasswordSchema.safeParse(req.body);
 
   if (!parsed.success) {
@@ -122,7 +127,7 @@ router.post('/forgot-password', async (req: Request, res: Response) => {
 });
 
 // POST /api/auth/reset-password
-router.post('/reset-password', async (req: Request, res: Response) => {
+router.post('/reset-password', resetPasswordRateLimiter, async (req: Request, res: Response) => {
   const parsed = resetPasswordSchema.safeParse(req.body);
 
   if (!parsed.success) {

@@ -52,6 +52,7 @@ before(async () => {
 });
 
 afterEach(async () => {
+  await prisma.rateLimitBucket.deleteMany();
   if (bookingIds.length) {
     await prisma.bookingAttachment.deleteMany({
       where: { bookingId: { in: bookingIds } },
