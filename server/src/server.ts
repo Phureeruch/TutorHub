@@ -4,9 +4,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import cors from 'cors';
-import helmet from 'helmet';
 import { prisma } from './lib/prisma.js';
 import { resolveTrustProxySetting } from './middleware/rate-limit.js';
+import { securityHeadersMiddleware } from './middleware/security-headers.js';
 import bookingRoutes from './routes/booking.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import availabilityRoutes from './routes/availability.routes.js';
@@ -22,23 +22,7 @@ const PORT = Number(process.env.PORT) || 3000;
 const HOST = '0.0.0.0';
 
 // Middleware
-app.use(
-  helmet({
-    crossOriginResourcePolicy: { policy: 'cross-origin' },
-    contentSecurityPolicy: {
-      directives: {
-        defaultSrc: ["'self'"],
-        scriptSrc: ["'self'"],
-        styleSrc: ["'self'", "'unsafe-inline'"],
-        imgSrc: ["'self'", 'data:', 'blob:'],
-        connectSrc: ["'self'"],
-        fontSrc: ["'self'", 'data:'],
-        objectSrc: ["'none'"],
-        frameAncestors: ["'none'"],
-      },
-    },
-  }),
-);
+app.use(securityHeadersMiddleware());
 const corsOriginEnv = process.env.CORS_ORIGIN?.trim();
 const corsOptions = corsOriginEnv
   ? {
