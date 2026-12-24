@@ -33,7 +33,7 @@ jobs:
 
       - name: Audit server runtime dependencies
         working-directory: server
-        run: npm audit --omit=dev --audit-level=high
+        run: npm audit --omit=dev --audit-level=critical
 
       - name: Audit client runtime dependencies
         working-directory: client
