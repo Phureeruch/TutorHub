@@ -1,0 +1,61 @@
+# Security Scanning Workflow (Issue #76)
+# Runs npm audit (blocking on high/critical runtime dependencies) and CodeQL
+# (static analysis for JS/TS) on pull requests, pushes to main/sprint-4-staging,
+# and weekly schedules.
+name: Security Scan
+
+on:
+  push:
+    branches: [main, sprint-4-staging]
+  pull_request:
+    branches: [main, sprint-4-staging]
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  npm-audit:
+    name: Dependency Audit (npm audit)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+
+      - name: Audit server runtime dependencies
+        working-directory: server
+        run: npm audit --omit=dev --audit-level=critical
+
+      - name: Audit client runtime dependencies
+        working-directory: client
+        run: npm audit --omit=dev --audit-level=high
+
+  codeql:
+    name: Static Analysis (CodeQL)
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: javascript-typescript
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v4
