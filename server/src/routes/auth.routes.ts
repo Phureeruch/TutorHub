@@ -5,10 +5,16 @@ import {
   getCurrentUser,
   login,
   registerStudent,
+  requestPasswordReset,
   resetPassword,
   verifyEmail,
 } from '../services/auth.service.js';
 import { authenticate } from '../middleware/auth.js';
+import {
+  forgotPasswordRateLimiter,
+  loginRateLimiter,
+  resetPasswordRateLimiter,
+} from '../middleware/auth-rate-limit.js';
 
 const router = Router();
 
@@ -23,10 +29,16 @@ const loginSchema = z.object({
   password: z.string().min(1),
 });
 
-const resetPasswordSchema = z.object({
+const forgotPasswordSchema = z.object({
   email: z.string(),
-  newPassword: z.string(),
 });
+
+const resetPasswordSchema = z
+  .object({
+    token: z.string().trim().min(1),
+    newPassword: z.string(),
+  })
+  .strict();
 
 function getUserId(res: Response): number | null {
   const user = res.locals.user as { id?: unknown } | undefined;
@@ -64,7 +76,7 @@ router.post('/register', async (req: Request, res: Response) => {
 });
 
 // POST /api/auth/login
-router.post('/login', async (req: Request, res: Response) => {
+router.post('/login', loginRateLimiter, async (req: Request, res: Response) => {
   const parsed = loginSchema.safeParse(req.body);
 
   if (!parsed.success) {
@@ -97,8 +109,25 @@ router.post('/verify-email', authenticate, async (_req: Request, res: Response) 
   }
 });
 
+// POST /api/auth/forgot-password
+router.post('/forgot-password', forgotPasswordRateLimiter, async (req: Request, res: Response) => {
+  const parsed = forgotPasswordSchema.safeParse(req.body);
+
+  if (!parsed.success) {
+    res.status(400).json({ message: 'Enter a valid email address.' });
+    return;
+  }
+
+  try {
+    const result = await requestPasswordReset(parsed.data);
+    res.status(200).json(result);
+  } catch (error) {
+    handleError(res, error, 'Unable to process password reset request.');
+  }
+});
+
 // POST /api/auth/reset-password
-router.post('/reset-password', async (req: Request, res: Response) => {
+router.post('/reset-password', resetPasswordRateLimiter, async (req: Request, res: Response) => {
   const parsed = resetPasswordSchema.safeParse(req.body);
 
   if (!parsed.success) {

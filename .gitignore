@@ -153,3 +153,7 @@ vite.config.ts.timestamp-*
 
 # Uploaded lecture files (local dev)
 server/uploads/
+
+# Local development password reset outbox (never commit)
+.dev-mail/
+server/.dev-mail/
