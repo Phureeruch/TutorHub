@@ -45,6 +45,11 @@ function isPlainTextBuffer(buffer: Buffer): boolean {
   ) {
     return false;
   }
+  try {
+    new TextDecoder('utf-8', { fatal: true }).decode(buffer);
+  } catch {
+    return false;
+  }
   return true;
 }
 

@@ -79,8 +79,10 @@ describe('file signature validation', () => {
     assert.equal(pdfNamedTxt.valid, false);
   });
 
-  it('rejects empty buffers and unsupported MIME types', () => {
+  it('rejects empty buffers, invalid UTF-8 text, and unsupported MIME types', () => {
     assert.equal(matchesMimeSignature(Buffer.alloc(0), 'text/plain'), false);
+    const invalidUtf8 = Buffer.from([0xff, 0xfe, 0xfd, 0x80]);
+    assert.equal(validateAttachmentContent('binary.txt', 'text/plain', invalidUtf8).valid, false);
     assert.equal(matchesMimeSignature(VALID_PDF, 'application/x-msdownload'), false);
   });
 });
