@@ -44,10 +44,30 @@ describe('security headers (Helmet)', () => {
       'Expected Strict-Transport-Security header with max-age',
     );
     const csp = res.headers.get('content-security-policy');
-    assert.ok(csp?.includes("default-src 'self'"), 'Expected CSP default-src self');
-    assert.ok(csp?.includes('https://fonts.googleapis.com'), 'Expected Google Fonts style-src');
-    assert.ok(csp?.includes('https://fonts.gstatic.com'), 'Expected Google Fonts font-src');
-    assert.ok(csp?.includes("object-src 'none'"), 'Expected CSP object-src none');
-    assert.ok(csp?.includes("frame-ancestors 'none'"), 'Expected CSP frame-ancestors none');
+    assert.ok(csp, 'Expected Content-Security-Policy header');
+    const directives = new Map<string, Set<string>>(
+      csp
+        .split(';')
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .map((part) => {
+          const [name, ...values] = part.split(/\s+/);
+          return [name ?? '', new Set(values)];
+        }),
+    );
+    assert.ok(directives.get('default-src')?.has("'self'"), 'Expected CSP default-src self');
+    assert.ok(
+      directives.get('style-src')?.has('https://fonts.googleapis.com'),
+      'Expected Google Fonts style-src',
+    );
+    assert.ok(
+      directives.get('font-src')?.has('https://fonts.gstatic.com'),
+      'Expected Google Fonts font-src',
+    );
+    assert.ok(directives.get('object-src')?.has("'none'"), 'Expected CSP object-src none');
+    assert.ok(
+      directives.get('frame-ancestors')?.has("'none'"),
+      'Expected CSP frame-ancestors none',
+    );
   });
 });

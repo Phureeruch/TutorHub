@@ -10,7 +10,7 @@ import {
 
 const SALT_ROUNDS = 12;
 const TOKEN_EXPIRES_IN = '8h';
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_EMAIL_LENGTH = 254;
 export const FORGOT_PASSWORD_GENERIC_MESSAGE =
   'If an account with that email exists, a password reset link has been sent.';
 const INVALID_RESET_TOKEN_MESSAGE = 'Invalid or expired password reset token.';
@@ -97,7 +97,7 @@ export async function registerStudent(input: {
     throw new AuthError('Enter your name.', 400);
   }
 
-  if (!EMAIL_PATTERN.test(email)) {
+  if (!isValidEmail(email)) {
     throw new AuthError('Enter a valid email address.', 400);
   }
 
@@ -208,10 +208,23 @@ function getAppBaseUrl(): string {
   return configured.replace(/\/+$/, '');
 }
 
+function isValidEmail(email: string): boolean {
+  if (!email || email.length > MAX_EMAIL_LENGTH || /\s/.test(email)) {
+    return false;
+  }
+  const atIndex = email.indexOf('@');
+  if (atIndex <= 0 || atIndex !== email.lastIndexOf('@')) {
+    return false;
+  }
+  const domain = email.slice(atIndex + 1);
+  const dotIndex = domain.lastIndexOf('.');
+  return dotIndex > 0 && dotIndex < domain.length - 1;
+}
+
 export async function requestPasswordReset(input: { email: string }) {
   const email = normalizeEmail(input.email);
 
-  if (!EMAIL_PATTERN.test(email)) {
+  if (!isValidEmail(email)) {
     throw new AuthError('Enter a valid email address.', 400);
   }
 
